@@ -1,0 +1,26 @@
+package com.epam.resourceservice.exceptions;
+
+public class ErrorResponse {
+	
+	  private int errorCode;
+	  private String error;
+	  private String description;
+	
+	  public ErrorResponse(int errorCode, String error, String description) {
+	    this.errorCode = errorCode;
+	    this.error = error;
+	    this.description = description;
+	  }
+	
+	  public int getErrorCode() {
+	    return errorCode;
+	  }
+	
+	  public String getErrorMessage() {
+	    return error;
+	  }
+	
+	  public String getDescription() {
+	    return description;
+	  }
+}

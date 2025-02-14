@@ -1,0 +1,104 @@
+package com.epam.resourceservice.service;
+
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import com.epam.resourceservice.dto.SongMetaDataDTO;
+import com.epam.resourceservice.entity.ResourceEntity;
+import com.epam.resourceservice.exceptions.BadRequestException;
+import com.epam.resourceservice.exceptions.ResourceNotFoundException;
+import com.epam.resourceservice.repository.ResourceServiceRepo;
+import com.epam.resourceservice.util.ResourceServiceUtil;
+
+@Service
+public class ResourceServiceImpl {
+
+	@Autowired
+	private ResourceServiceRepo resourceServiceRepo;
+
+	@Autowired
+	private RestTemplate restTemplate;
+
+	@Value("${song-service.url}")
+	private String SONG_SERVICE_URL;
+	
+	public Long uploadResource(byte[] file) {
+
+		if (file.length == 0)
+			throw new BadRequestException("The request body is invalid MP3");
+
+		ResourceEntity resource = new ResourceEntity();
+		resource.setMp3File(file);
+
+		resource = resourceServiceRepo.save(resource);
+
+		SongMetaDataDTO songMetaData = ResourceServiceUtil.extractMetadata(file);
+		songMetaData.setId(resource.getId());
+
+		// save associated song metadata in song service
+		sendMetadataToSongService(resource.getId(), songMetaData);
+
+		return resource.getId();
+
+	}
+
+	private ResponseEntity<Long> sendMetadataToSongService(Long resourceId, SongMetaDataDTO songMetaData) {
+
+		return restTemplate.postForEntity(SONG_SERVICE_URL, songMetaData, Long.class);
+	}
+
+	public ResponseEntity<ByteArrayResource> getResource(Long id) {
+
+		if (!resourceServiceRepo.existsById(id))
+			throw new ResourceNotFoundException("Resource with the specified ID does not exist");
+
+		if (!ResourceServiceUtil.validateResourceId(id))
+			throw new BadRequestException(
+					"The provided ID is invalid (e.g., contains letters, decimals, is negative, or zero).");
+
+		ResourceEntity resource = resourceServiceRepo.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+
+		byte[] fileBytes = resource.getMp3File();
+
+		ByteArrayResource byteArrayResource = new ByteArrayResource(fileBytes);
+		return ResponseEntity.ok().contentType(MediaType.valueOf("audio/mpeg")) // For MP3 files
+				.contentLength(fileBytes.length).header("Content-Disposition", "attachment; filename=audio.mp3")
+				.body(byteArrayResource);
+	}
+
+	
+
+	public List<Long> deleteResources(String idList) {
+
+		if (!ResourceServiceUtil.validateIdList(idList))
+			throw new BadRequestException("CSV string format is invalid or exceeds length restrictions.");
+
+		List<Long> deletedIds = new ArrayList<>();
+		String[] idsArray = idList.split(",");
+
+		for (String idStr : idsArray) {
+			Long id = Long.parseLong(idStr);
+			if (resourceServiceRepo.existsById(id)) {
+				resourceServiceRepo.deleteById(id);
+				deletedIds.add(id);
+
+				// Delete associated metadata from Song Service
+				deleteSongMetadata(id.toString());
+			}
+		}
+
+		return deletedIds;
+	}
+
+	private void deleteSongMetadata(String resourceId) {
+		restTemplate.delete(SONG_SERVICE_URL + "/{resourceId}", resourceId);
+	}
+
+}

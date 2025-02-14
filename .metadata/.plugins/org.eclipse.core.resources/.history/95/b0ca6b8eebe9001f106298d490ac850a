@@ -1,0 +1,8 @@
+server.port=8080
+spring.datasource.url=jdbc:postgresql://localhost:5433/resource-db
+spring.datasource.username=postgres
+spring.datasource.password=postgres
+song-service.url=http://localhost:8081/songs
+spring.jpa.hibernate.ddl-auto=update
+spring.datasource.driver-class-name=org.postgresql.Driver
+logging.level.org.springframework.web=DEBUG

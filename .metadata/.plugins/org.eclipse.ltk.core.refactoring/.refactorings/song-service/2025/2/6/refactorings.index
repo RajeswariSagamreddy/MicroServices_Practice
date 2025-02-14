@@ -1,0 +1,11 @@
+1738839741837	Delete elements
+1738845668337	Rename package 'com.epam.resourceservice.controller'
+1738845703662	Rename package 'com.epam.resourceservice'
+1738845718416	Rename type 'ResourceServiceApplication'
+1738845783853	Rename package 'com.epam.resourceservice.dto'
+1738845802260	Rename type 'songdto'
+1738845822848	Rename package 'com.epam.resourceservice.service'
+1738845837518	Rename type 'ResourceServiceImpl'
+1738845855880	Rename package 'com.epam.resourceservice.repository'
+1738845874964	Rename package 'com.epam.resourceservice.entity'
+1738845887860	Rename package 'com.epam.resourceservice.exceptions'

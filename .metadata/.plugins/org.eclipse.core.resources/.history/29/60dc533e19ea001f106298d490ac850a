@@ -1,0 +1,31 @@
+package com.epam.resourceservice.util;
+
+public class ResourceServiceUtil {
+
+	public static String formatTime(String input) {
+		
+		double timeInMinutes = Double.parseDouble(input);
+		int minutes = (int) timeInMinutes;
+		int seconds = (int) Math.round(timeInMinutes - minutes);
+		if(seconds > 60) {
+			minutes+= 1;
+			seconds = seconds - 60;
+		}
+		return String.format("%02d:%02d", minutes, seconds);
+	}
+	
+	public static boolean validateIdList(String idList) {
+
+		if (idList.length() < 200 && idList.matches("^\\d+(,\\d+)*$"))
+			return true;
+		return false;
+	}
+
+	public static boolean validateResourceId(Long id) {
+
+		if (null != id && id != 0 && id > 0 && id.toString().matches("[+]?[0-9]+"))
+			return true;
+
+		return false;
+	}
+}

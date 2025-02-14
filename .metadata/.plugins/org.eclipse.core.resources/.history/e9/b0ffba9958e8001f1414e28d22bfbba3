@@ -1,0 +1,40 @@
+package com.epam.songservice.dto;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.Setter;
+
+public class SongDTO {
+
+	private Long id;
+
+	@NotBlank(message = "Name is mandatory")
+	@Size(min = 1, max = 100, message = "Name must be between 1 and 100 characters")
+	private String name;
+
+	@NotBlank(message = "Artist is mandatory")
+	@Size(min = 1, max = 100, message = "Artist must be between 1 and 100 characters")
+	private String artist;
+
+	@NotBlank(message = "Album is mandatory")
+	@Size(min = 1, max = 100, message = "Album must be between 1 and 100 characters")
+	private String album;
+
+	@Pattern(regexp = "^\\d{2}:\\d{2}$", message = "Duration must be in the format mm:ss")
+	private String duration;
+
+	@Min(value = 1900, message = "Year must be no earlier than 1900")
+	@Max(value = 2099, message = "Year must be no later than 2099")
+	private Integer year;
+
+	@Override
+	public String toString() {
+		return "SongDTO [id=" + id + ", name=" + name + ", artist=" + artist + ", album=" + album + ", duration="
+				+ duration + ", year=" + year + "]";
+	}
+
+}

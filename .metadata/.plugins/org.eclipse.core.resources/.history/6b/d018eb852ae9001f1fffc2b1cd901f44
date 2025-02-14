@@ -1,0 +1,132 @@
+package com.epam.resourceservice.service;
+
+import java.io.ByteArrayInputStream;
+import java.util.ArrayList;
+import java.util.List;
+import org.apache.tika.metadata.Metadata;
+import org.apache.tika.parser.ParseContext;
+import org.apache.tika.parser.mp3.Mp3Parser;
+import org.apache.tika.sax.BodyContentHandler;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import com.epam.resourceservice.dto.SongMetaDataDTO;
+import com.epam.resourceservice.entity.ResourceEntity;
+import com.epam.resourceservice.exceptions.BadRequestException;
+import com.epam.resourceservice.exceptions.ResourceNotFoundException;
+import com.epam.resourceservice.repository.ResourceServiceRepo;
+
+@Service
+public class ResourceServiceImpl {
+
+	private final ResourceServiceRepo resourceServiceRepo;
+
+	private final SongServiceClient songServiceClient;
+
+	public ResourceServiceImpl(ResourceServiceRepo resourceServiceRepo, SongServiceClient songServiceClient) {
+		this.resourceServiceRepo = resourceServiceRepo;
+		this.songServiceClient = songServiceClient;
+	}
+
+	public Long uploadResource(byte[] fileData) {
+
+		ResourceEntity resource = new ResourceEntity();
+		resource.setMp3File(fileData);
+
+		resource = resourceServiceRepo.save(resource);
+
+		SongMetaDataDTO songMetaData = extractMetadata(fileData);
+
+		songServiceClient.createSongMetadata(resource.getId(), songMetaData);
+
+		return resource.getId();
+
+	}
+
+	public ResponseEntity<byte[]> getResource(Long id) {
+
+		if (null == resourceServiceRepo.findById(id))
+			throw new ResourceNotFoundException("Resource with the specified ID does not exist");
+
+		if (!validateResourceId(id))
+			throw new BadRequestException(
+					"The provided ID is invalid (e.g., contains letters, decimals, is negative, or zero).");
+
+		ResourceEntity resource = resourceServiceRepo.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+
+		return new ResponseEntity<>(resource.getMp3File(), HttpStatus.OK);
+	}
+
+	private boolean validateResourceId(Long id) {
+
+		if (null != id && id != 0 && id > 0 && id.toString().matches("[+]?[0-9]+"))
+			return true;
+
+		return false;
+	}
+
+	public List<Long> deleteResources(String idList) {
+
+		if (!validateIdList(idList))
+			throw new BadRequestException("CSV string format is invalid or exceeds length restrictions.");
+
+		List<Long> deletedIds = new ArrayList<>();
+		String[] idsArray = idList.split(",");
+
+		for (String idStr : idsArray) {
+			Long id = Long.parseLong(idStr);
+			if (resourceServiceRepo.existsById(id)) {
+				resourceServiceRepo.deleteById(id);
+				deletedIds.add(id);
+
+				// Delete associated metadata from Song Service
+				songServiceClient.deleteSongMetadata(id.toString());
+			}
+		}
+
+		return deletedIds;
+	}
+
+	private boolean validateIdList(String idList) {
+
+		if (idList.length() < 200 && idList.matches("^\\d+(,\\d+)*$"))
+			return true;
+		return false;
+	}
+
+	public SongMetaDataDTO extractMetadata(byte[] fileData) {
+
+		Metadata metadata = new Metadata();
+		BodyContentHandler handler = new BodyContentHandler();
+
+		Mp3Parser mp3Parser = new Mp3Parser();
+		ParseContext pcontext = new ParseContext();
+
+		try (ByteArrayInputStream inputStream = new ByteArrayInputStream(fileData)) {
+
+			mp3Parser.parse(inputStream, handler, metadata, pcontext);
+
+			// Extract the metadata fields we need
+			String name = metadata.get("xmpDM:album");
+			String artist = metadata.get("xmpDM:artist");
+			String album = metadata.get("xmpDM:album");
+			String duration = metadata.get("xmpDM:duration");
+			String year = metadata.get("xmpDM:releaseDate");
+
+			// Create and return the DTO with the extracted metadata
+			SongMetaDataDTO songMetadata = new SongMetaDataDTO();
+			songMetadata.setName(name != null ? name : "Unknown");
+			songMetadata.setArtist(artist != null ? artist : "Unknown");
+			songMetadata.setAlbum(album != null ? album : "Unknown");
+			songMetadata.setDuration(duration != null ? duration : "00:00");
+			songMetadata.setYear(year != null ? Integer.parseInt(year.substring(0, 4)) : 0);
+
+			return songMetadata;
+
+		} catch (Exception e) {
+			throw new RuntimeException("Error extracting metadata from MP3 file", e);
+		}
+	}
+
+}

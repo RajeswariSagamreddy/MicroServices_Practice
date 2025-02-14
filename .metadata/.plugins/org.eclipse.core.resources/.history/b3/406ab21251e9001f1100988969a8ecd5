@@ -1,0 +1,45 @@
+package com.epam.resourceservice.controller;
+
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.epam.resourceservice.service.ResourceServiceImpl;
+
+@RestController
+@RequestMapping("/resources")
+public class ResourceServiceController {
+	
+	private final ResourceServiceImpl resourceServiceImpl;
+	
+	public ResourceServiceController(ResourceServiceImpl resourceServiceImpl) {
+		this.resourceServiceImpl = resourceServiceImpl;
+	}
+	
+	@PostMapping(consumes = "audio/mpeg",
+			   produces = MediaType.APPLICATION_JSON_VALUE)
+	public ResponseEntity<Map<String, Long>> uploadResources(@RequestBody byte[] file){
+		Long resourceId = resourceServiceImpl.uploadResource(file);
+		return ResponseEntity.ok(Map.of("id", resourceId));
+	}
+
+	@GetMapping
+	public ResponseEntity<byte[]> fetchResource(@PathVariable Long id){
+		return resourceServiceImpl.getResource(id);
+	}
+	
+	@DeleteMapping
+	public ResponseEntity<Map<String, List<Long>>> deleteResources(@RequestParam("id") String idList){
+		List<Long> deletedIds = resourceServiceImpl.deleteResources(idList);
+        return ResponseEntity.ok(Map.of("ids", deletedIds));
+	}
+}
