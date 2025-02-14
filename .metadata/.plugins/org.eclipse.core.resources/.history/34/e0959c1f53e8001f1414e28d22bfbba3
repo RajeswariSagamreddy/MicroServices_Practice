@@ -1,5 +1,0 @@
-{"properties": [{
-  "name": "song-service.url",
-  "type": "java.lang.String",
-  "description": "A description for 'song-service.url'"
-}]}

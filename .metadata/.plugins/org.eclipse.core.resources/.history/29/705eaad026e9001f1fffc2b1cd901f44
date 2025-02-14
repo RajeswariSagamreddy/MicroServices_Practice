@@ -1,6 +1,0 @@
-server.port=8080
-spring.datasource.url=jdbc:postgresql://localhost:5432/resource-db
-spring.datasource.username=postgres
-spring.datasource.password=postgres
-spring.datasource.driver-class-name=org.postgresql.Driver
-song-service.url=http://localhost:8081
