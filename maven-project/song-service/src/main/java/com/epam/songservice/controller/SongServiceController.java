@@ -29,11 +29,8 @@ public class SongServiceController {
 	private SongServiceImpl songServiceImpl;
 	
 	@PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-	public ResponseEntity<?> uploadSongDetails(@Valid @RequestBody SongDTO songDetailsDTO,BindingResult bindingResult){
-		if (bindingResult.hasErrors()) {
-			return songServiceImpl.validateSongDTO(songDetailsDTO,bindingResult);
-		}
-		return songServiceImpl.uploadSongDetails(songDetailsDTO);
+	public ResponseEntity<Map<String, Integer>> uploadSongDetails(@Valid @RequestBody SongDTO songDetailsDTO,BindingResult bindingResult){
+		return songServiceImpl.uploadSongDetails(songDetailsDTO, bindingResult);
 	}
 
 	@GetMapping("/{id}")

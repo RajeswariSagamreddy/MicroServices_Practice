@@ -2,6 +2,8 @@ package com.epam.songservice.service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -26,19 +28,22 @@ public class SongServiceImpl{
 	@Autowired
 	private ModelMapper modelMapper;
 	
-	public ResponseEntity<?> uploadSongDetails(SongDTO songDetailsDTO) {
+	public ResponseEntity<Map<String, Integer>> uploadSongDetails(SongDTO songDetailsDTO, BindingResult bindingResult) {
+		
+		if (bindingResult.hasErrors())
+			validateSongDTO(songDetailsDTO,bindingResult);
 		
 		if(songServiceRepo.existsById(songDetailsDTO.getId()))
 			throw new DataConflictException("Metadata for this ID already exists.");
 		
 		SongEntity savedEntity = songServiceRepo.save(modelMapper.map(songDetailsDTO,SongEntity.class));
 		
-		return new ResponseEntity<>(savedEntity.getId(), HttpStatus.OK);
+		return new ResponseEntity<>(Map.of("id",savedEntity.getId()), HttpStatus.OK);
 	}
 
-	public ResponseEntity<?> validateSongDTO(SongDTO songDetailsDTO, BindingResult bindingResult) {
+	public void validateSongDTO(SongDTO songDetailsDTO, BindingResult bindingResult) {
 		
-		return new ResponseEntity<>(SongServiceUtil.validateSongDTO(songDetailsDTO,bindingResult), HttpStatus.BAD_REQUEST);
+		throw new BadRequestException(SongServiceUtil.validateSongDTO(songDetailsDTO,bindingResult));
 	}
 
 	public ResponseEntity<SongDTO> getSongDetails(Integer id) {
