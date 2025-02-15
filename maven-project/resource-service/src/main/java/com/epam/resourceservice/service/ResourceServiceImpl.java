@@ -3,6 +3,7 @@ package com.epam.resourceservice.service;
 import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.apache.tika.metadata.Metadata;
@@ -35,8 +36,7 @@ public class ResourceServiceImpl {
 	@Value("${song-service.url}")
 	private String SONG_SERVICE_URL;
 	
-	
-
+	@SuppressWarnings("unchecked")
 	public Integer uploadResource(byte[] file) {
 
 		if (!ResourceServiceUtil.validateInputFile(file))
@@ -51,15 +51,18 @@ public class ResourceServiceImpl {
 		songMetaData.setId(resource.getId());
 
 		// save associated song metadata in song service
-		sendMetadataToSongService(resource.getId(), songMetaData);
+		Map<String, Integer> response = sendMetadataToSongService(resource.getId(), songMetaData).getBody();
 
-		return resource.getId();
-
+		if(response.get("id") == resource.getId())
+			return resource.getId();
+		
+		return null;
 	}
 
-	private ResponseEntity<Integer> sendMetadataToSongService(Integer resourceId, SongMetaDataDTO songMetaData) {
+	@SuppressWarnings("rawtypes")
+	private ResponseEntity<Map> sendMetadataToSongService(Integer resourceId, SongMetaDataDTO songMetaData) {
 
-		return restTemplate.postForEntity(SONG_SERVICE_URL, songMetaData, Integer.class);
+		return restTemplate.postForEntity(SONG_SERVICE_URL, songMetaData, Map.class);
 	}
 
 	public ResponseEntity<ByteArrayResource> getResource(String id) {
