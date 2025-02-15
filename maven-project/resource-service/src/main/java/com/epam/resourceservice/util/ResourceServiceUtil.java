@@ -2,7 +2,7 @@ package com.epam.resourceservice.util;
 
 public class ResourceServiceUtil {
 
-	private static final byte[] MP3_SIGNATURE = { (byte) 0xFF, (byte) 0xFB };
+	private static final byte[] MP3_VALID_SIGNATURE = { (byte) 0xFF, (byte) 0xFB, (byte) 0xF3, (byte) 0xF2 };
 
 	public static String formatTime(String input) {
 
@@ -40,10 +40,17 @@ public class ResourceServiceUtil {
 
 	public static boolean validateInputFile(byte[] fileData) {
 
-		if (fileData == null || fileData.length < 3) {
-			return false;
-		}
-
-		return fileData[0] == MP3_SIGNATURE[0] && fileData[1] == MP3_SIGNATURE[1];
+		if (fileData == null || fileData.length < 10) { // Ensure file is at least 10 bytes
+	        return false;
+	    }
+	 
+	    // Check for standard MP3 frame headers
+	    boolean isMp3Frame = (fileData[0] == MP3_VALID_SIGNATURE[0]) &&
+	                         (fileData[1] == MP3_VALID_SIGNATURE[1] || fileData[1] == MP3_VALID_SIGNATURE[2] || fileData[1] == MP3_VALID_SIGNATURE[3]);
+	 
+	    // Check for ID3 tag (which can be present at the start of an MP3 file)
+	    boolean hasId3Tag = (fileData[0] == 'I' && fileData[1] == 'D' && fileData[2] == '3');
+	 
+	    return isMp3Frame || hasId3Tag; 
 	}
 }
