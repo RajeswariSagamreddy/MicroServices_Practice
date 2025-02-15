@@ -3,6 +3,9 @@ target/
 
 # Ignore IDE project files
 .idea/
+.settings/
+.classpath
+.project
 *.iml
 
 # Ignore build files
