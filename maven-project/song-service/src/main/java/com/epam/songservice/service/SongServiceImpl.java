@@ -41,7 +41,7 @@ public class SongServiceImpl{
 		return new ResponseEntity<>(SongServiceUtil.validateSongDTO(songDetailsDTO,bindingResult), HttpStatus.BAD_REQUEST);
 	}
 
-	public SongDTO getSongDetails(Integer id) {
+	public ResponseEntity<SongDTO> getSongDetails(Integer id) {
 		
 		if(!SongServiceUtil.validateResourceId(id))
 			throw new BadRequestException("The provided ID is invalid (e.g., contains letters, decimals, is negative, or zero).");
@@ -49,7 +49,7 @@ public class SongServiceImpl{
 		SongEntity responseEntity = songServiceRepo.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Song metadata is missing or contains errors."));
 		
-        return modelMapper.map(responseEntity, SongDTO.class);
+        return new ResponseEntity<>(modelMapper.map(responseEntity, SongDTO.class), HttpStatus.OK);
 	}
 
 	

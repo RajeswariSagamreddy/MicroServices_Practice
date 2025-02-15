@@ -37,7 +37,7 @@ public class SongServiceController {
 	}
 
 	@GetMapping("/{id}")
-	public SongDTO fetchSongDetails(@PathVariable("id") Integer id){
+	public ResponseEntity<SongDTO> fetchSongDetails(@PathVariable("id") Integer id){
 		return songServiceImpl.getSongDetails(id);
 	}
 	

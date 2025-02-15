@@ -22,7 +22,7 @@ public class SongDTO {
     private String album;
 
     @NotNull(message = "Duration is required.")
-    @Pattern(regexp = "^(\\d{2}):(\\d{2})$", message = "Duration must be in the format mm:ss with leading zeros.")
+    @Pattern(regexp = "^([0-9]{2}):([0-5][0-9])$", message = "Duration must be in the format mm:ss with leading zeros.")
     private String duration;
 
     @NotNull(message = "Year is required.")
