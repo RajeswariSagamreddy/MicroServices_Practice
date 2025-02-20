@@ -2,17 +2,46 @@ services:
   resource-db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: resource-db
-      POSTGRES_USER: postgres  # Default, can be omitted if unchanged
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: '${RESOURCE_DB_NAME}'
+      POSTGRES_USER: '${RESOURCE_DB_USER}'
+      POSTGRES_PASSWORD: '${RESOURCE_DB_PASSWORD}'
+    volumes:
+      - ./init-scripts/resource-db:/docker-entrypoint-initdb.d
     ports:
-      - "5433:5432"  # Maps container port 5432 to host port 5432
-
+      - '5433:5432'
+  
   song-db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: song-db
-      POSTGRES_USER: postgres  # Default, can be omitted if unchanged
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: '${SONG_DB_NAME}'
+      POSTGRES_USER: '${SONG_DB_PASSWORD}'
+      POSTGRES_PASSWORD: '${SONG_DB_PASSWORD}'
+    volumes:
+      - ./init-scripts/song-db:/docker-entrypoint-initdb.d
     ports:
-      - "5434:5432"  # Maps container port 5432 to host port 5433 (to avoid conflict)
+      - '5434:5432'
+  
+  resource-service:
+    build: ./resource-service
+    environment:
+      SONG_SERVICE_URL : '${SONG_SERVICE_URL}'
+      SPRING_DATASOURCE_URL: '${RESOURCE_DB_URL}'
+      SPRING_DATASOURCE_USERNAME: '${RESOURCE_DB_USER}'
+      SPRING_DATASOURCE_PASSWORD: '${RESOURCE_DB_PASSWORD}'
+    depends_on:
+      - song-service
+    ports:
+      - '${RESOURCE_SERVICE_PORT}:8080'
+    networks:
+      - default
+
+  song-service:
+    build: ./song-service
+    environment:
+      SPRING_DATASOURCE_URL: '${SONG_DB_URL}'
+      SPRING_DATASOURCE_USERNAME: '${SONG_DB_USER}'
+      SPRING_DATASOURCE_PASSWORD: '${SONG_DB_PASSWORD}'
+    ports:
+      - '${SONG_SERVICE_PORT}:8081'
+    networks:
+      - default
