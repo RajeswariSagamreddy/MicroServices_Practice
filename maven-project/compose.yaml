@@ -20,7 +20,14 @@ services:
       - ./init-scripts/song-db:/docker-entrypoint-initdb.d
     ports:
       - '5434:5432'
-  
+
+  eureka-server:
+    build: ./eureka-server
+    environment:
+     EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
+    ports:
+      - "8761:8761"
+
   resource-service:
     build: ./resource-service
     environment:
@@ -28,6 +35,7 @@ services:
       SPRING_DATASOURCE_URL: '${RESOURCE_DB_URL}'
       SPRING_DATASOURCE_USERNAME: '${RESOURCE_DB_USER}'
       SPRING_DATASOURCE_PASSWORD: '${RESOURCE_DB_PASSWORD}'
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
     depends_on:
       - song-service
     ports:
@@ -41,7 +49,10 @@ services:
       SPRING_DATASOURCE_URL: '${SONG_DB_URL}'
       SPRING_DATASOURCE_USERNAME: '${SONG_DB_USER}'
       SPRING_DATASOURCE_PASSWORD: '${SONG_DB_PASSWORD}'
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
     ports:
       - '${SONG_SERVICE_PORT}:8081'
+    deploy:
+      replicas: 2
     networks:
       - default
