@@ -1,4 +1,5 @@
 CREATE TABLE IF NOT EXISTS resource (
     id SERIAL PRIMARY KEY,
-    mp3file OID
+    filename VARCHAR(50),
+    filepath VARCHAR(255)
 );

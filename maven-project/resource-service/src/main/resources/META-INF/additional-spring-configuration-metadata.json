@@ -1,9 +1,32 @@
-{
-	"properties": [
-		{
-			"name": "song-service.url",
-			"type": "java.lang.String",
-			"description": "A description for 'song-service.url'"
-		}
-	]
-}
+{"properties": [
+  {
+    "name": "song-service.url",
+    "type": "java.lang.String",
+    "description": "A description for 'song-service.url'"
+  },
+  {
+    "name": "config.aws.s3.secret-key",
+    "type": "java.lang.String",
+    "description": "A description for 'config.aws.s3.secret-key'"
+  },
+  {
+    "name": "config.aws.s3.access-key",
+    "type": "java.lang.String",
+    "description": "A description for 'config.aws.s3.access-key'"
+  },
+  {
+    "name": "config.aws.s3.bucket-name",
+    "type": "java.lang.String",
+    "description": "A description for 'config.aws.s3.bucket-name'"
+  },
+  {
+    "name": "config.aws.s3.url",
+    "type": "java.lang.String",
+    "description": "A description for 'config.aws.s3.url'"
+  },
+  {
+    "name": "config.aws.region",
+    "type": "java.lang.String",
+    "description": "A description for 'config.aws.region'"
+  }
+]}

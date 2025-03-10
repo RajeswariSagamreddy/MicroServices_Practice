@@ -1,4 +1,14 @@
 services:
+  # LocalStack service (for S3)
+  localstack:
+    image: localstack/localstack:latest
+    environment:
+      SERVICES: s3
+      DOCKER_HOST : unix:///var/run/docker.sock
+      DEFAULT_REGION: ${AWS_REGION}
+    ports:
+      - "4566:4566"  # LocalStack Gateway (HTTP API)
+
   resource-db:
     image: postgres:17-alpine
     environment:
@@ -36,6 +46,11 @@ services:
       SPRING_DATASOURCE_USERNAME: '${RESOURCE_DB_USER}'
       SPRING_DATASOURCE_PASSWORD: '${RESOURCE_DB_PASSWORD}'
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
+      AWS_REGION: '${AWS_REGION}'
+      AWS_S3_URL: '${AWS_S3_URL}'
+      AWS_S3_BUCKET_NAME: '${AWS_S3_BUCKET_NAME}'
+      AWS_S3_ACCESS_KEY: '${AWS_S3_ACCESS_KEY}'
+      AWS_S3_SECRET_KEY: '${AWS_S3_SECRET_KEY}'
     depends_on:
       - song-service
     ports:

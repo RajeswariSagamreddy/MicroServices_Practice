@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.epam.resourceservice.service.ResourceServiceImpl;
 
@@ -25,7 +26,7 @@ public class ResourceServiceController {
 	private ResourceServiceImpl resourceServiceImpl;
 	
 	@PostMapping
-	public ResponseEntity<Map<String, Integer>> uploadResources(@RequestBody byte[] file){
+	public ResponseEntity<Map<String, Integer>> uploadResources(@RequestBody MultipartFile file) {
 		Integer resourceId = resourceServiceImpl.uploadResource(file);
 		return ResponseEntity.ok(Map.of("id", resourceId));
 	}

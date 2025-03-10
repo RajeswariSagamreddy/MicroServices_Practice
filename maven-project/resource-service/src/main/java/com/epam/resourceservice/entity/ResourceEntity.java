@@ -5,7 +5,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 
 @Entity
@@ -16,9 +15,11 @@ public class ResourceEntity {
 	@GeneratedValue(strategy=GenerationType.IDENTITY)
 	private Integer id;
 	
-	@Lob
-	@Column(name = "mp3file", columnDefinition = "oid")
-    private byte[] mp3File;
+	@Column(name = "filepath")
+    private String filePath;
+	
+	@Column(name = "filename")
+    private String fileName;
 	
 	public Integer getId() {
 		return id;
@@ -28,11 +29,19 @@ public class ResourceEntity {
 		this.id = id;
 	}
 
-	public byte[] getMp3File() {
-		return mp3File;
+	public String getFilePath() {
+		return filePath;
 	}
 
-	public void setMp3File(byte[] mp3File) {
-		this.mp3File = mp3File;
+	public void setFilePath(String filePath) {
+		this.filePath = filePath;
+	}
+
+	public String getFileName() {
+		return fileName;
+	}
+
+	public void setFileName(String fileName) {
+		this.fileName = fileName;
 	}
 }
