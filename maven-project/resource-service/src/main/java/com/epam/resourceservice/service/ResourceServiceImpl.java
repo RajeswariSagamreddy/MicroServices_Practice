@@ -1,28 +1,19 @@
 package com.epam.resourceservice.service;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-import org.apache.tika.metadata.Metadata;
-import org.apache.tika.parser.ParseContext;
-import org.apache.tika.parser.mp3.Mp3Parser;
-import org.apache.tika.sax.BodyContentHandler;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.epam.resourceservice.dto.SongMetaDataDTO;
 import com.epam.resourceservice.entity.ResourceEntity;
 import com.epam.resourceservice.exceptions.BadRequestException;
 import com.epam.resourceservice.exceptions.ResourceNotFoundException;
@@ -35,30 +26,28 @@ import software.amazon.awssdk.services.s3.model.Bucket;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 
 @Service
 public class ResourceServiceImpl {
-
-	@Value("${song-service.url}")
-	private String SONG_SERVICE_URL;
 
 	@Value("${config.aws.s3.bucket-name}")
 	private String bucketName;
 
 	@Value("${config.aws.s3.url}")
 	private String s3EndpointUrl;
+	
+	@Value("${resource.exchange.name}")
+    private String exchangeName;
 
 	@Autowired
 	private ResourceServiceRepo resourceServiceRepo;
 
 	@Autowired
-	private RestTemplate restTemplate;
-
-	@Autowired
 	private S3Client s3Client;
 	
-	@SuppressWarnings("unchecked")
+	@Autowired
+	private RabbitTemplate rabbitTemplate;
+	
 	public Integer uploadResource(MultipartFile file) {
 
 		try {
@@ -76,20 +65,15 @@ public class ResourceServiceImpl {
 			resource.setFilePath(uploadedFilePathUrl);
 
 			resource = resourceServiceRepo.save(resource);
+			
+			rabbitTemplate.convertAndSend(exchangeName, "reourceService.resourceId",
+	                resource.getId());
 
-			SongMetaDataDTO songMetaData = extractMetadata(convertedFile);
-			songMetaData.setId(resource.getId());
-
-			// save associated song metadata in song service
-			Map<String, Integer> response = sendMetadataToSongService(resource.getId(), songMetaData).getBody();
-
-			if (response.get("id") == resource.getId())
-				return resource.getId();
+			return resource.getId();
 
 		} catch (IOException ex) {
 			throw new RuntimeException("Invalid file", ex);
 		}
-		return null;
 	}
 
 	private void createBucketIfNotExists() {
@@ -120,12 +104,6 @@ public class ResourceServiceImpl {
         s3Client.putObject(putObjectRequest, Paths.get(file.getPath()));
 		
 		return s3EndpointUrl + "/" + bucketName + "/" + fileName;
-	}
-
-	@SuppressWarnings("rawtypes")
-	private ResponseEntity<Map> sendMetadataToSongService(Integer resourceId, SongMetaDataDTO songMetaData) {
-
-		return restTemplate.postForEntity(SONG_SERVICE_URL, songMetaData, Map.class);
 	}
 
 	public ResponseEntity<ByteArrayResource> getResource(String id) {
@@ -174,49 +152,11 @@ public class ResourceServiceImpl {
 			}
 		}
 		if (deletedIds.size() > 0)
-			deleteSongMetadata(deletedIds);
+			rabbitTemplate.convertAndSend(exchangeName, "reourceService.resourceIdList",
+	                deletedIds);
+//			deleteSongMetadata(deletedIds);
 
 		return deletedIds;
 	}
 
-	private void deleteSongMetadata(List<Integer> resourceIds) {
-
-		String url = SONG_SERVICE_URL + "?id="
-				+ String.join(",", resourceIds.stream().map(String::valueOf).collect(Collectors.toList()));
-		restTemplate.delete(url);
-	}
-
-	private SongMetaDataDTO extractMetadata(File audioFile) {
-
-		Metadata metadata = new Metadata();
-		BodyContentHandler handler = new BodyContentHandler();
-
-		Mp3Parser mp3Parser = new Mp3Parser();
-		ParseContext pcontext = new ParseContext();
-
-		try (FileInputStream inputStream = new FileInputStream(audioFile);) {
-
-			mp3Parser.parse(inputStream, handler, metadata, pcontext);
-
-			// Extracting the metadata fields that are needed
-			String name = metadata.get("xmpDM:album");
-			String artist = metadata.get("xmpDM:artist");
-			String album = metadata.get("xmpDM:album");
-			String duration = metadata.get("xmpDM:duration");
-			String year = metadata.get("xmpDM:releaseDate");
-
-			// Create and return the DTO with the extracted metadata
-			SongMetaDataDTO songMetadata = new SongMetaDataDTO();
-			songMetadata.setName(name != null ? name : "Unknown");
-			songMetadata.setArtist(artist != null ? artist : "Unknown");
-			songMetadata.setAlbum(album != null ? album : "Unknown");
-			songMetadata.setDuration(duration != null ? ResourceServiceUtil.formatTime(duration) : "00:00");
-			songMetadata.setYear(year != null ? year.substring(0, 4) : "");
-
-			return songMetadata;
-
-		} catch (Exception e) {
-			throw new RuntimeException("Error extracting metadata from MP3 file", e);
-		}
-	}
 }

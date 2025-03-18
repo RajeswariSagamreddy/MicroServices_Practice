@@ -28,5 +28,20 @@
     "name": "config.aws.region",
     "type": "java.lang.String",
     "description": "A description for 'config.aws.region'"
+  },
+  {
+    "name": "resource.queue.name",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.queue.name'"
+  },
+  {
+    "name": "resource.routing.key",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.routing.key'"
+  },
+  {
+    "name": "resource.exchange.name",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.exchange.name'"
   }
 ]}
