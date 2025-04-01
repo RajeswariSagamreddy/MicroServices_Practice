@@ -1,0 +1,37 @@
+{"properties": [
+  {
+    "name": "song-service.url",
+    "type": "java.lang.String",
+    "description": "A description for 'song-service.url'"
+  },
+  {
+    "name": "eureka.client.serviceUrl.defaultZone",
+    "type": "java.lang.String",
+    "description": "A description for 'eureka.client.serviceUrl.defaultZone'"
+  },
+  {
+    "name": "resource.queue.name",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.queue.name'"
+  },
+  {
+    "name": "resource-service.url",
+    "type": "java.lang.String",
+    "description": "A description for 'resource-service.url'"
+  },
+  {
+    "name": "resource.routing.key",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.routing.key'"
+  },
+  {
+    "name": "resource.exchange.name",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.exchange.name'"
+  },
+  {
+    "name": "spring.amqp.deserialization.trust.all",
+    "type": "java.lang.String",
+    "description": "A description for 'spring.amqp.deserialization.trust.all'"
+  }
+]}
