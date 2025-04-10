@@ -14,7 +14,7 @@ resource processor microservices.
 
 4.Contract tests
 - As there are multiple contracts between the microservices, I focused on adding my contracts in song and resource services by generating stubs and 
-used them in resourceprocessor application for HTTP communcations. Used spring cloud contract for ceovering the sceanrios.
+used them in resourceprocessor application for HTTP communications. Used spring cloud contract for covering the scenarios.
 
-Overall I tried to focus on most important testing areas that include unit, integartion and contract tests that covers the individual methods,
-interaction between microservices and the integration worl flow repectively.
+Overall I tried to focus on most important testing areas that include unit, integration and contract tests that covers the individual methods,
+interaction between microservices and the integration work flow respectively.
