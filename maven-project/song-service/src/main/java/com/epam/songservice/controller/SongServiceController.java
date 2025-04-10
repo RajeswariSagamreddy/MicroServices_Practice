@@ -39,8 +39,7 @@ public class SongServiceController {
 	}
 	
 	@DeleteMapping
-	public ResponseEntity<Map<String, List<Integer>>> deleteResources(@RequestParam("id") String idList){
-		List<Integer> deletedIds = songServiceImpl.deleteSongdata(idList);
-        return ResponseEntity.ok(Map.of("ids", deletedIds));
+	public ResponseEntity<Map<String, List<Integer>>> deleteSongDetails(@RequestParam("id") String idList){
+        return songServiceImpl.deleteSongdata(idList);
 	}
 }

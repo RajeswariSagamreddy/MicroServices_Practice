@@ -1,0 +1,20 @@
+I choose unit tests, integration tests, contract tests and components tests for testing the important areas in resource service, song service and 
+resource processor microservices.
+
+1. Unit Tests
+- I added unit tests for individual controller and service layer classes in resource service with code coverage of greater than 80%.
+- Skipped unit tests for song service and resource processor as it follows the similar approach.
+
+2.Integration tests
+- Included the integration tests for controller layer in resource service 
+- Skipped unit tests for song service and resource processor as it follows the similar approach.
+
+3.Component tests
+- Included the component tests by using cucumber framework in resource processor service
+
+4.Contract tests
+- As there are multiple contracts between the microservices, I focused on adding my contracts in song and resource services by generating stubs and 
+used them in resourceprocessor application for HTTP communcations. Used spring cloud contract for ceovering the sceanrios.
+
+Overall I tried to focus on most important testing areas that include unit, integartion and contract tests that covers the individual methods,
+interaction between microservices and the integration worl flow repectively.

@@ -76,7 +76,7 @@ public class ResourceServiceImpl {
 		}
 	}
 
-	private void createBucketIfNotExists() {
+	public void createBucketIfNotExists() {
 		
 		List<Bucket> buckets = s3Client.listBuckets().buckets();
 
@@ -94,7 +94,7 @@ public class ResourceServiceImpl {
         }
     }
 	
-	private String uploadFileToS3Bucket(String fileName, File file) {
+	public String uploadFileToS3Bucket(String fileName, File file) {
 		
 		PutObjectRequest putObjectRequest = PutObjectRequest.builder()
                 .bucket(bucketName)
@@ -114,11 +114,8 @@ public class ResourceServiceImpl {
 				throw new BadRequestException(
 						"The provided ID is invalid (e.g., contains letters, decimals, is negative, or zero).");
 
-			if (!resourceServiceRepo.existsById(resourceId))
-				throw new ResourceNotFoundException("Resource with the specified ID does not exist");
-
 			ResourceEntity resource = resourceServiceRepo.findById(resourceId)
-					.orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+					.orElseThrow(() -> new ResourceNotFoundException("Resource with the specified ID does not exist"));
 
 			GetObjectRequest request = GetObjectRequest.builder().bucket(bucketName).key(resource.getFileName())
 					.build();
