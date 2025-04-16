@@ -58,7 +58,7 @@ public class SongServiceImpl{
 	}
 
 	
-	public List<Integer> deleteSongdata(String idList) {
+	public ResponseEntity<Map<String,List<Integer>>> deleteSongdata(String idList) {
 		
 		if(!SongServiceUtil.validateIdList(idList))
 			throw new BadRequestException("CSV string format is invalid or exceeds length restrictions.");
@@ -74,7 +74,7 @@ public class SongServiceImpl{
             }
         }
 
-        return deletedIds;
+        return new ResponseEntity<>(Map.of("ids",deletedIds), HttpStatus.OK);
 	}
 
 }
