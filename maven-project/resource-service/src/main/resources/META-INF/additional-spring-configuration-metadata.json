@@ -43,5 +43,10 @@
     "name": "resource.exchange.name",
     "type": "java.lang.String",
     "description": "A description for 'resource.exchange.name'"
+  },
+  {
+    "name": "storage.service.url",
+    "type": "java.lang.String",
+    "description": "A description for 'storage.service.url'"
   }
 ]}

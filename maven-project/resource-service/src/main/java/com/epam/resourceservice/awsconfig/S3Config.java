@@ -22,9 +22,6 @@ public class S3Config {
 	@Value("${config.aws.s3.url}")
 	private String s3EndpointUrl;
 
-	@Value("${config.aws.s3.bucket-name}")
-	private String bucketName;
-
 	@Value("${config.aws.s3.access-key}")
 	private String accessKey;
 
@@ -32,7 +29,7 @@ public class S3Config {
 	private String secretKey;
 
 	@Bean
-	public S3Client s3Client() {
+	S3Client s3Client() {
 		S3ClientBuilder s3ClientBuilder = S3Client.builder();
 
 		s3ClientBuilder.region(Region.of(region)) // Default region used in LocalStack

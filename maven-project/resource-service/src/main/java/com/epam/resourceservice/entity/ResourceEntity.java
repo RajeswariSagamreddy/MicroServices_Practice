@@ -17,9 +17,12 @@ public class ResourceEntity {
 	
 	@Column(name = "filepath")
     private String filePath;
-	
+
 	@Column(name = "filename")
     private String fileName;
+	
+	@Column(name = "filestate")
+    private String fileState;
 	
 	public Integer getId() {
 		return id;
@@ -43,5 +46,13 @@ public class ResourceEntity {
 
 	public void setFileName(String fileName) {
 		this.fileName = fileName;
+	}
+	
+	public String getFileState() {
+		return fileState;
+	}
+
+	public void setFileState(String fileState) {
+		this.fileState = fileState;
 	}
 }
