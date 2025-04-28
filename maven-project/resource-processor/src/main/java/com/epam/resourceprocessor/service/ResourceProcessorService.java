@@ -34,22 +34,27 @@ public class ResourceProcessorService {
 	private RestTemplate restTemplate;
 	
 	@SuppressWarnings("unchecked")
-	public void processResourceServiceEvents(Object message) {
+	public String processResourceServiceEvents(Object message) {
         if (message instanceof Integer) {
-        	processResourceId((Integer) message);
+        	return processResourceId((Integer) message);
         } 
         if (message instanceof List) {
         	processResourceIdList((List<Integer>)message);
         }
+		return null;
     }
 
-	public void processResourceId(Integer resourceId) {
+	public String processResourceId(Integer resourceId) {
 		byte[] resourceData = getResourceData(resourceId);
 
 		SongMetaDataDTO songMetaData = extractMetadata(resourceData);
 		songMetaData.setId(resourceId);
 
-		sendMetadataToSongService(songMetaData);
+		SongMetaDataDTO songData = sendMetadataToSongService(songMetaData);
+		if(songData.getId()==resourceId)
+			return "success";
+		else
+			return "fail";
 	}
 
 	public void processResourceIdList(List<Integer> resourceIdList) {
@@ -66,9 +71,9 @@ public class ResourceProcessorService {
 	}
 
 	@Retryable(value = { RestClientException.class }, maxAttempts = 3, backoff = @Backoff(delay = 2000, multiplier = 2))
-	private void sendMetadataToSongService(SongMetaDataDTO songMetaData) {
+	private SongMetaDataDTO sendMetadataToSongService(SongMetaDataDTO songMetaData) {
 
-		restTemplate.postForEntity(songServiceUrl, songMetaData, void.class);
+		return restTemplate.postForEntity(songServiceUrl, songMetaData, SongMetaDataDTO.class).getBody();
 	}
 
 	private SongMetaDataDTO extractMetadata(byte[] fileData) {

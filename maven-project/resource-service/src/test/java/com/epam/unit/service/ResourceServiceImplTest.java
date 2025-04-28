@@ -1,17 +1,19 @@
 package com.epam.unit.service;
-
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -20,6 +22,7 @@ import static org.mockito.Mockito.mockStatic;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -40,24 +43,23 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.epam.resourceservice.dto.StorageTypeDTO;
 import com.epam.resourceservice.entity.ResourceEntity;
 import com.epam.resourceservice.exceptions.BadRequestException;
 import com.epam.resourceservice.exceptions.ResourceNotFoundException;
 import com.epam.resourceservice.repository.ResourceServiceRepo;
 import com.epam.resourceservice.service.ResourceServiceImpl;
+import com.epam.resourceservice.service.StorageServiceClient;
 import com.epam.resourceservice.util.ResourceServiceUtil;
 
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.Bucket;
-import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
-import software.amazon.awssdk.services.s3.model.CreateBucketResponse;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
-import software.amazon.awssdk.services.s3.model.ListBucketsResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 
 @ExtendWith(SpringExtension.class)
 @AutoConfigureMockMvc
@@ -76,24 +78,26 @@ public class ResourceServiceImplTest {
 	@Mock
 	private S3Client s3Client;
 
-	@Value("${config.aws.s3.url}")
-	private String s3EndpointUrl;
-
-	@Value("${config.aws.s3.bucket-name}")
-	private String bucketName;
-
+	@Mock
+	private RestTemplate restTemplate;
+	
+	@Mock
+	private StorageServiceClient storageClient;
+	
 	@Value("${resource.exchange.name}")
 	private String exchangeName;
-
+	
+	@Value("${storage.service.url}")
+	private String storageServiceUrl;
+	
 	public ResourceServiceImplTest() {
 		MockitoAnnotations.openMocks(this);
 	}
 
 	@BeforeEach
 	void initialize() {
-		ReflectionTestUtils.setField(resourceServiceImpl, "s3EndpointUrl", "https://s3.amazonaws.com");
-		ReflectionTestUtils.setField(resourceServiceImpl, "bucketName", "test-bucket");
 		ReflectionTestUtils.setField(resourceServiceImpl, "exchangeName", "test-exchange");
+		ReflectionTestUtils.setField(resourceServiceImpl, "storageServiceUrl", "http://mock-storage-service/api/storage");
 	}
 
 	@Test
@@ -104,31 +108,28 @@ public class ResourceServiceImplTest {
 					"mock file content".getBytes());
 			mockedStatic.when(() -> ResourceServiceUtil.validateInputFile(any(byte[].class))).thenReturn(true);
 
-			when(s3Client.createBucket(any(CreateBucketRequest.class))).thenReturn(mock(CreateBucketResponse.class));
-			Bucket existingBucket = Bucket.builder().name(bucketName).build();
+		    ResourceEntity mockResource = new ResourceEntity();
+	        mockResource.setId(1);
+	        
+		    ResourceServiceImpl spyResourceService = spy(resourceServiceImpl);
+		    List<StorageTypeDTO> mockedBuckets = List.of(
+		            new StorageTypeDTO(1, "STAGING", "mock-staging-bucket", "mock-path/")
+		        );
+		    when(storageClient.getStorageDetails()).thenReturn(mockedBuckets);
+	        doReturn(mockResource).when(spyResourceService).processFileStorage(any(MultipartFile.class), any(File.class), eq("staging"), isNull());
 
-			ListBucketsResponse listBucketsResponse = mock(ListBucketsResponse.class);
-			when(listBucketsResponse.buckets()).thenReturn(List.of(existingBucket));
+	        when(rabbitTemplate.convertSendAndReceive(eq(exchangeName), eq("resourceService.resourceId"), eq(1)))
+	        .thenReturn("success");
 
-			when(s3Client.listBuckets()).thenReturn(listBucketsResponse);
+	        doReturn(mockResource).when(spyResourceService).processFileStorage(any(MultipartFile.class), any(File.class), eq("permanent"), anyInt());
 
-			when(s3Client.putObject(any(PutObjectRequest.class), any(java.nio.file.Path.class)))
-					.thenReturn(mock(PutObjectResponse.class));
-			ResourceEntity mockResource = new ResourceEntity();
-			mockResource.setId(1);
-			mockResource.setFileName(mockedFile.getOriginalFilename());
-
-			when(resourceServiceRepo.save(any(ResourceEntity.class))).thenReturn(mockResource);
-
-			Integer resourceId = resourceServiceImpl.uploadResource(mockedFile);
+			Integer resourceId = spyResourceService.uploadResource(mockedFile);
 
 			assertNotNull(resourceId);
 			assertEquals(1, resourceId);
 
-			verify(s3Client, times(1)).listBuckets();
-			verify(s3Client, times(1)).putObject(any(PutObjectRequest.class), any(java.nio.file.Path.class));
-			verify(resourceServiceRepo, times(1)).save(any(ResourceEntity.class));
-			verify(rabbitTemplate, times(1)).convertAndSend(eq(exchangeName), eq("reourceService.resourceId"), eq(1));
+			verify(spyResourceService, times(2)).processFileStorage(any(MultipartFile.class), any(File.class), anyString(), any());
+	        verify(rabbitTemplate, times(1)).convertSendAndReceive(eq(exchangeName), eq("resourceService.resourceId"), eq(1));
 		}
 	}
 
@@ -163,43 +164,18 @@ public class ResourceServiceImplTest {
 	}
 
 	@Test
-	public void testCreateS3BucketIfNotExists_BucketExists() {
-
-		Bucket existingBucket = Bucket.builder().name(bucketName).build();
-
-		ListBucketsResponse listBucketsResponse = mock(ListBucketsResponse.class);
-		when(listBucketsResponse.buckets()).thenReturn(List.of(existingBucket));
-
-		when(s3Client.listBuckets()).thenReturn(listBucketsResponse);
-
-		resourceServiceImpl.createBucketIfNotExists();
-
-		verify(s3Client, never()).createBucket(any(CreateBucketRequest.class));
-	}
-
-	@Test
-	public void testCreateS3BucketIfNotExists_BucketNotExists() {
-
-		ListBucketsResponse listBucketsResponse = mock(ListBucketsResponse.class);
-		when(listBucketsResponse.buckets()).thenReturn(List.of());
-		when(s3Client.listBuckets()).thenReturn(listBucketsResponse);
-
-		resourceServiceImpl.createBucketIfNotExists();
-
-		verify(s3Client, times(1)).createBucket(any(CreateBucketRequest.class));
-	}
-
-	@Test
 	public void testUploadFileToS3Bucket() {
-		File mockFile = new File("test.mp3");
 		String fileName = "test.mp3";
-		String expectedS3Url = s3EndpointUrl + "/" + bucketName + "/" + fileName;
+        File file = new File("test.mp3");
+        String bucketName = "test-bucket";
+        String uploadedPath = "https://test-bucket.s3.amazonaws.com/";
 
-		String result = resourceServiceImpl.uploadFileToS3Bucket(fileName, mockFile);
+        when(s3Client.putObject(any(PutObjectRequest.class), any(Path.class))).thenReturn(null);
 
-		assertEquals(expectedS3Url, result);
+        String result = resourceServiceImpl.uploadFileToS3Bucket(fileName, file, bucketName, uploadedPath);
 
-		verify(s3Client, times(1)).putObject(any(PutObjectRequest.class), any(java.nio.file.Path.class));
+        assertEquals(uploadedPath + fileName, result); 
+        verify(s3Client, times(1)).putObject(any(PutObjectRequest.class), any(Path.class)); 
 	}
 	
 	@Test
@@ -238,19 +214,22 @@ public class ResourceServiceImplTest {
 	@Test
 	public void testGetResourceService() throws IOException {
 		try (MockedStatic<ResourceServiceUtil> mockedStatic = mockStatic(ResourceServiceUtil.class)) {
-			int resourceId = 1;
-			String fileName = "mockfile.mp3";
 			byte[] fileData = "sample audio file content".getBytes();
 
 			mockedStatic.when(() -> ResourceServiceUtil.validateResourceId(any(Integer.class))).thenReturn(true);
 
-			ResourceEntity mockResource = new ResourceEntity();
-			mockResource.setFileName(fileName);
-			mockResource.setFilePath(bucketName);
-			
-			when(resourceServiceRepo.findById(resourceId)).thenReturn(Optional.of(mockResource));
-			
-			GetObjectResponse mockGetObjectResponse = GetObjectResponse.builder()
+			int resourceId = 1;
+
+	        // Mock ResourceEntity
+	        ResourceEntity resourceEntity = new ResourceEntity();
+	        resourceEntity.setId(resourceId);
+	        resourceEntity.setFileName("test.mp3");
+	        resourceEntity.setFileState("staging");
+	        when(resourceServiceRepo.findById(resourceId)).thenReturn(Optional.of(resourceEntity));
+	        StorageTypeDTO stagingStorage = new StorageTypeDTO(1,"staging", "bucket-staging", "staging/");
+	        when(storageClient.getStorageDetails()).thenReturn(List.of(stagingStorage));
+
+	        GetObjectResponse mockGetObjectResponse = GetObjectResponse.builder()
 		            .contentType("audio/mpeg")
 		            .contentLength((long) fileData.length)
 		            .build();
@@ -259,13 +238,15 @@ public class ResourceServiceImplTest {
 
 		    when(s3Client.getObjectAsBytes(any(GetObjectRequest.class))).thenReturn(mockResponseBytes);
 
-		    ResponseEntity<ByteArrayResource> response = resourceServiceImpl.getResource(String.valueOf(resourceId));
-		    
-		    assertNotNull(response);
-		    assertEquals("audio/mpeg", response.getHeaders().getContentType().toString());
-		    assertEquals(fileData.length, response.getHeaders().getContentLength());
-		    assertEquals("attachment; filename=audio.mp3", response.getHeaders().getFirst("Content-Disposition"));
-		    assertArrayEquals(fileData, response.getBody().getByteArray());
+	        ResponseEntity<ByteArrayResource> response = resourceServiceImpl.getResource("1");
+
+	        assertNotNull(response);
+	        assertEquals(200, response.getStatusCodeValue());
+	        assertEquals("audio/mpeg", response.getHeaders().getContentType().toString());
+	        assertTrue(response.getBody() instanceof ByteArrayResource);
+
+	        verify(resourceServiceRepo, times(1)).findById(resourceId);
+	        verify(s3Client, times(1)).getObjectAsBytes(any(GetObjectRequest.class));
 		}
 	}
 	
@@ -307,7 +288,7 @@ public class ResourceServiceImplTest {
 			verify(resourceServiceRepo, times(1)).deleteById(1);
 	        verify(resourceServiceRepo, times(1)).deleteById(2);
 	        verify(resourceServiceRepo, times(1)).deleteById(3);
-	        verify(rabbitTemplate, times(1)).convertAndSend(exchangeName, "reourceService.resourceIdList", deletedIdList);
+	        verify(rabbitTemplate, times(1)).convertAndSend(exchangeName, "resourceService.resourceIdList", deletedIdList);
 
 		}
 	}

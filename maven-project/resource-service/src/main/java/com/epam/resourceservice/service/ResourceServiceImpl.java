@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.epam.resourceservice.dto.StorageTypeDTO;
 import com.epam.resourceservice.entity.ResourceEntity;
 import com.epam.resourceservice.exceptions.BadRequestException;
 import com.epam.resourceservice.exceptions.ResourceNotFoundException;
@@ -22,88 +25,84 @@ import com.epam.resourceservice.util.ResourceServiceUtil;
 
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.Bucket;
-import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Service
 public class ResourceServiceImpl {
 
-	@Value("${config.aws.s3.bucket-name}")
-	private String bucketName;
-
-	@Value("${config.aws.s3.url}")
-	private String s3EndpointUrl;
-	
 	@Value("${resource.exchange.name}")
-    private String exchangeName;
+	private String exchangeName;
+
+	@Value("${storage.service.url}")
+	private String storageServiceUrl;
 
 	@Autowired
 	private ResourceServiceRepo resourceServiceRepo;
 
 	@Autowired
 	private S3Client s3Client;
-	
+
 	@Autowired
 	private RabbitTemplate rabbitTemplate;
+
+	@Autowired
+	private StorageServiceClient storageClient;
 	
 	public Integer uploadResource(MultipartFile file) {
 
 		try {
 			if (null != file && !ResourceServiceUtil.validateInputFile(file.getBytes()))
 				throw new BadRequestException("The request body is invalid MP3");
-			
+
 			File convertedFile = new File(System.getProperty("java.io.tmpdir") + "/" + file.getOriginalFilename());
-	        file.transferTo(convertedFile);
-	        
-			createBucketIfNotExists();
-			String uploadedFilePathUrl = uploadFileToS3Bucket(file.getOriginalFilename(),convertedFile);
+			file.transferTo(convertedFile);
 
-			ResourceEntity resource = new ResourceEntity();
-			resource.setFileName(file.getOriginalFilename());
-			resource.setFilePath(uploadedFilePathUrl);
-
-			resource = resourceServiceRepo.save(resource);
+			ResourceEntity resource = processFileStorage(file, convertedFile, "staging", null);
 			
-			rabbitTemplate.convertAndSend(exchangeName, "reourceService.resourceId",
-	                resource.getId());
+			String response = (String) rabbitTemplate.convertSendAndReceive(exchangeName, "resourceService.resourceId" , resource.getId());
 
-			return resource.getId();
+			if(null != response && response.equalsIgnoreCase("success")) {
+				processFileStorage(file, convertedFile, "permanent", resource.getId());
+				return resource.getId();
+			}
+			else
+				throw new RuntimeException("No response received from resource processor");
 
 		} catch (IOException ex) {
 			throw new RuntimeException("Invalid file", ex);
 		}
 	}
 
-	public void createBucketIfNotExists() {
+	public ResourceEntity processFileStorage(MultipartFile file, File convertedFile, String storageType, Integer resourceId) {
 		
-		List<Bucket> buckets = s3Client.listBuckets().buckets();
+		List<StorageTypeDTO> bucketDetails = storageClient.getStorageDetails();
 
-        // Check if the bucket already exists
-        boolean bucketExists = buckets.stream()
-                .anyMatch(bucket -> bucket.name().equals(bucketName));
-
-        if (!bucketExists) {
-            // Create the bucket if it doesn't exist
-            CreateBucketRequest createBucketRequest = CreateBucketRequest.builder()
-                    .bucket(bucketName)
-                    .build();
-
-            s3Client.createBucket(createBucketRequest);
-        }
-    }
-	
-	public String uploadFileToS3Bucket(String fileName, File file) {
+		StorageTypeDTO filteredObj = bucketDetails.stream()
+		        .filter(obj -> obj.getStorageType().equalsIgnoreCase(storageType))
+		        .findFirst()
+		        .orElseThrow(() -> new ResourceNotFoundException("No matching bucket found for storageType: " + storageType));
 		
-		PutObjectRequest putObjectRequest = PutObjectRequest.builder()
-                .bucket(bucketName)
-                .key(fileName)
-                .build();
+		String stagingFilePathUrl = uploadFileToS3Bucket(file.getOriginalFilename(), convertedFile,
+				filteredObj.getBucket(), filteredObj.getPath());
 
-        s3Client.putObject(putObjectRequest, Paths.get(file.getPath()));
-		
-		return s3EndpointUrl + "/" + bucketName + "/" + fileName;
+		ResourceEntity resource = new ResourceEntity();
+		resource.setFileName(file.getOriginalFilename());
+		resource.setFilePath(stagingFilePathUrl);
+		resource.setFileState(storageType);
+		resource.setId(resourceId);//set id for staging and permanent to differentiate
+
+		return resourceServiceRepo.save(resource);
+	}
+
+
+	public String uploadFileToS3Bucket(String fileName, File file, String bucketName, String uploadedPath) {
+
+		PutObjectRequest putObjectRequest = PutObjectRequest.builder().bucket(bucketName).key(fileName).build();
+
+		s3Client.putObject(putObjectRequest, Paths.get(file.getPath()));
+
+		return uploadedPath + fileName;
 	}
 
 	public ResponseEntity<ByteArrayResource> getResource(String id) {
@@ -116,8 +115,15 @@ public class ResourceServiceImpl {
 
 			ResourceEntity resource = resourceServiceRepo.findById(resourceId)
 					.orElseThrow(() -> new ResourceNotFoundException("Resource with the specified ID does not exist"));
+			
+			List<StorageTypeDTO> bucketDetails = storageClient.getStorageDetails();
 
-			GetObjectRequest request = GetObjectRequest.builder().bucket(bucketName).key(resource.getFileName())
+			StorageTypeDTO filteredObj = bucketDetails.stream()
+			        .filter(obj -> obj.getStorageType().equalsIgnoreCase(resource.getFileState()))
+			        .findFirst()
+			        .orElseThrow(() -> new ResourceNotFoundException("No matching bucket found for storageType: " + resource.getFileState()));
+			
+			GetObjectRequest request = GetObjectRequest.builder().bucket(filteredObj.getBucket()).key(resource.getFileName())
 					.build();
 
 			ResponseBytes<?> objectBytes = s3Client.getObjectAsBytes(request);
@@ -149,8 +155,7 @@ public class ResourceServiceImpl {
 			}
 		}
 		if (deletedIds.size() > 0)
-			rabbitTemplate.convertAndSend(exchangeName, "reourceService.resourceIdList",
-	                deletedIds);
+			rabbitTemplate.convertAndSend(exchangeName, "resourceService.resourceIdList", deletedIds);
 //			deleteSongMetadata(deletedIds);
 
 		return deletedIds;

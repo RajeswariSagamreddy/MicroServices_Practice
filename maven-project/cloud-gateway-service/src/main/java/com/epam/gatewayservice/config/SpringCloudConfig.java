@@ -15,6 +15,8 @@ public class SpringCloudConfig {
                         .uri("lb://RESOURCE-SERVICE"))
                 .route(r -> r.path("/songs/**")
                         .uri("lb://SONG-SERVICE"))
+                .route(r -> r.path("/storages/**")
+                        .uri("lb://STORAGE-SERVICE"))
                 .build();
     }
 }
