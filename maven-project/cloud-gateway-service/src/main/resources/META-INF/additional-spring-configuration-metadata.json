@@ -1,0 +1,12 @@
+{"properties": [
+  {
+    "name": "otel.exporter.jaeger.endpoint",
+    "type": "java.lang.String",
+    "description": "A description for 'otel.exporter.jaeger.endpoint'"
+  },
+  {
+    "name": "otel.traces.sampler.probability",
+    "type": "java.lang.String",
+    "description": "A description for 'otel.traces.sampler.probability'"
+  }
+]}

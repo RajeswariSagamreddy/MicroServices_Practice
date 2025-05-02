@@ -24,7 +24,7 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar /app/cloud-gateway-service.jar
 
 # Expose the application port
-EXPOSE 8084
+EXPOSE 8080
 
 # Command to run the application
 CMD ["java", "-jar", "/app/cloud-gateway-service.jar"]
