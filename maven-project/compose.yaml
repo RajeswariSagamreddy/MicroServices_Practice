@@ -84,6 +84,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: '${RESOURCE_DB_PASSWORD}'
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
       AWS_REGION: '${AWS_REGION}'
+      AWS_S3_URL: '${AWS_S3_URL}'
       AWS_S3_ACCESS_KEY: '${AWS_S3_ACCESS_KEY}'
       AWS_S3_SECRET_KEY: '${AWS_S3_SECRET_KEY}'
       SPRING_RABBITMQ_HOST: '${RABBITMQ_HOST}'
@@ -95,6 +96,7 @@ services:
       RESOURCE_LIST_QUEUE_NAME: '${RESOURCE_LIST_QUEUE_NAME}'
       RESOURCE_ROUTING_SINGLE: '${RESOURCE_ROUTING_SINGLE}'
       RESOURCE_ROUTING_BULK: '${RESOURCE_ROUTING_BULK}'
+      STORAGE_SERVICE_URL: '${STORAGE_SERVICE_URL}'
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -173,19 +175,10 @@ services:
      networks:
       - default
 
-  kibana:
-    image: docker.elastic.co/kibana/kibana:7.17.13
-    ports:
-      - "5601:5601"
-    depends_on:
-      - elasticsearch
-    networks:
-      - default
-
   prometheus:
     image: prom/prometheus
     volumes:
-      - ./prometheus:/etc/prometheus
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     ports:
       - "9090:9090"
     networks:
@@ -195,6 +188,11 @@ services:
     image: grafana/grafana
     ports:
       - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/etc/grafana/dashboards
     depends_on:
       - prometheus
     networks:

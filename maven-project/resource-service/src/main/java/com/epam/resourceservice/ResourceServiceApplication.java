@@ -1,5 +1,6 @@
 package com.epam.resourceservice;
 
+import org.slf4j.MDC;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.web.client.RestTemplateBuilder;
@@ -16,7 +17,15 @@ public class ResourceServiceApplication {
 	}
 	
 	@Bean
-    RestTemplate restTemplate(RestTemplateBuilder builder) {
-		return builder.build(); 
+    RestTemplate restTemplate() {
+		RestTemplate restTemplate = new RestTemplate();
+	    restTemplate.getInterceptors().add((request, body, execution) -> {
+	        String traceId = MDC.get("X-Trace-Id");
+	        if (traceId != null) {
+	            request.getHeaders().add("X-Trace-Id", traceId);
+	        }
+	        return execution.execute(request, body);
+	    });
+	    return restTemplate;
     }
 }

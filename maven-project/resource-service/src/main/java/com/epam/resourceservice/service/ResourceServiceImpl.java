@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.MDC;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -64,6 +65,7 @@ public class ResourceServiceImpl {
 	public Integer uploadResource(MultipartFile file) {
 
 		try {
+			String traceId = MDC.get("X-Trace-Id");
 			if (null != file && !ResourceServiceUtil.validateInputFile(file.getBytes()))
 				throw new BadRequestException("The request body is invalid MP3");
 
@@ -75,7 +77,13 @@ public class ResourceServiceImpl {
 			String response = (String) rabbitTemplate.convertSendAndReceive(
 					exchangeName,
 					singleRoutingKey,
-					resource.getId()
+					resource.getId(),
+					message -> {
+				        if (traceId != null) {
+				            message.getMessageProperties().setHeader("X-Trace-Id", traceId);
+				        }
+				        return message;
+				    }
 			);
 
 			if(null != response && response.equalsIgnoreCase("success")) {
@@ -139,8 +147,16 @@ public class ResourceServiceImpl {
 				deletedIds.add(id);
 			}
 		}
-		if (deletedIds.size() > 0)
-			rabbitTemplate.convertAndSend(exchangeName, bulkRoutingKey, deletedIds);
+		if (!deletedIds.isEmpty()) {
+		    String traceId = MDC.get("X-Trace-Id");
+
+		    rabbitTemplate.convertAndSend(exchangeName, bulkRoutingKey, deletedIds, message -> {
+		        if (traceId != null) {
+		            message.getMessageProperties().setHeader("X-Trace-Id", traceId);
+		        }
+		        return message;
+		    });
+		}
 
 		return deletedIds;
 	}

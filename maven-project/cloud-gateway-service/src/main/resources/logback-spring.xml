@@ -10,10 +10,8 @@
                     <pattern>
                         {
                             "severity": "%level",
-                            "service": "resource-service",
-                            "trace": "%X{traceId}",
-                            "span": "%X{spanId}",
-                            "exportable": "%X{exportable}",
+                            "service": "cloud-gateway-service",
+                            "trace": "%X{X-Trace-Id}",
                             "pid": "${PID:-}",
                             "thread": "%thread",
                             "class": "%logger",

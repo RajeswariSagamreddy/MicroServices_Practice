@@ -3,13 +3,17 @@ package com.epam.resourceprocessor.service;
 import java.io.ByteArrayInputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.mp3.Mp3Parser;
 import org.apache.tika.sax.BodyContentHandler;
+import org.slf4j.MDC;
+import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -38,27 +42,56 @@ public class ResourceProcessorService {
 	@Autowired
 	private RestTemplate restTemplate;
 	
+	@Autowired
+    private MessageConverter messageConverter;
+	
 	@RabbitListener(queues = "resource-queue")
-	public String processResourceId(Integer resourceId) {
-		try {
-	        byte[] resourceData = getResourceData(resourceId);
-	        SongMetaDataDTO songMetaData = extractMetadata(resourceData);
-	        songMetaData.setId(resourceId);
+    public String processResourceId(Message message) {
+        try {
+            // Extract trace ID
+            String traceId = (String) message.getMessageProperties().getHeaders().get("X-Trace-Id");
+            if (traceId == null) {
+                traceId = UUID.randomUUID().toString(); // fallback
+            }
+            MDC.put("X-Trace-Id", traceId);
 
-	        Integer responseId = sendMetadataToSongService(songMetaData);
-	        return responseId.equals(resourceId) ? "success" : "fail";
-	    } catch (Exception ex) {
-	    	System.out.println("exception in processResourceId "+ ex);
-	    	return "fail";
-	    }
-	}
+            // Convert message body to Integer
+            Integer resourceId = (Integer) messageConverter.fromMessage(message);
 
-	@RabbitListener(queues = "resource-list-queue")
-	public void processResourceIdList(List<Integer> resourceIdList) {
+            // Your existing logic
+            byte[] resourceData = getResourceData(resourceId);
+            SongMetaDataDTO songMetaData = extractMetadata(resourceData);
+            songMetaData.setId(resourceId);
 
-		deleteSongMetadata(resourceIdList);
-	}
+            Integer responseId = sendMetadataToSongService(songMetaData);
+            return responseId.equals(resourceId) ? "success" : "fail";
 
+        } catch (Exception ex) {
+            System.out.println("Exception in processResourceId: " + ex);
+            return "fail";
+        } finally {
+            MDC.remove("X-Trace-Id");
+        }
+    }
+
+    @RabbitListener(queues = "resource-list-queue")
+    public void processResourceIdList(Message message) {
+        try {
+            String traceId = (String) message.getMessageProperties().getHeaders().get("X-Trace-Id");
+            if (traceId == null) {
+                traceId = UUID.randomUUID().toString();
+            }
+            MDC.put("X-Trace-Id", traceId);
+
+            @SuppressWarnings("unchecked")
+            List<Integer> resourceIdList = (List<Integer>) messageConverter.fromMessage(message);
+
+            deleteSongMetadata(resourceIdList);
+        } finally {
+            MDC.remove("X-Trace-Id");
+        }
+    }
+    
 	@Retryable(value = { RestClientException.class }, maxAttempts = 3, backoff = @Backoff(delay = 2000, multiplier = 2))
 	private byte[] getResourceData(Integer resourceId) throws RestClientException {
 		ResponseEntity<byte[]> response = restTemplate.getForEntity(resourceServiceUrl + "/" + resourceId,
