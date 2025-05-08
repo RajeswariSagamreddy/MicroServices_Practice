@@ -2,11 +2,10 @@ package com.epam.resourceservice.service;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.amqp.AmqpException;
+import org.slf4j.MDC;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,14 +25,25 @@ import com.epam.resourceservice.util.ResourceServiceUtil;
 import software.amazon.awssdk.core.ResponseBytes;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 @Service
 public class ResourceServiceImpl {
 
 	@Value("${resource.exchange.name}")
 	private String exchangeName;
+	
+	@Value("${resource.queue.name}")
+	private String resourceQueue;
 
+	@Value("${resource.listqueue.name}")
+	private String resourceListQueue;
+	
+	@Value("${resource.routing.single}")
+    private String singleRoutingKey;
+	
+	@Value("${resource.routing.bulk}")
+    private String bulkRoutingKey;
+	
 	@Value("${storage.service.url}")
 	private String storageServiceUrl;
 
@@ -49,21 +59,35 @@ public class ResourceServiceImpl {
 	@Autowired
 	private StorageServiceClient storageClient;
 	
+	@Autowired
+    private StorageHandlerService storageHandlerService;
+	
 	public Integer uploadResource(MultipartFile file) {
 
 		try {
+			String traceId = MDC.get("X-Trace-Id");
 			if (null != file && !ResourceServiceUtil.validateInputFile(file.getBytes()))
 				throw new BadRequestException("The request body is invalid MP3");
 
 			File convertedFile = new File(System.getProperty("java.io.tmpdir") + "/" + file.getOriginalFilename());
 			file.transferTo(convertedFile);
 
-			ResourceEntity resource = processFileStorage(file, convertedFile, "staging", null);
+			ResourceEntity resource = storageHandlerService.processFileStorage(file, convertedFile, "staging", null);
 			
-			String response = (String) rabbitTemplate.convertSendAndReceive(exchangeName, "resourceService.resourceId" , resource.getId());
+			String response = (String) rabbitTemplate.convertSendAndReceive(
+					exchangeName,
+					singleRoutingKey,
+					resource.getId(),
+					message -> {
+				        if (traceId != null) {
+				            message.getMessageProperties().setHeader("X-Trace-Id", traceId);
+				        }
+				        return message;
+				    }
+			);
 
 			if(null != response && response.equalsIgnoreCase("success")) {
-				processFileStorage(file, convertedFile, "permanent", resource.getId());
+				storageHandlerService.processFileStorage(file, convertedFile, "permanent", resource.getId());
 				return resource.getId();
 			}
 			else
@@ -72,37 +96,6 @@ public class ResourceServiceImpl {
 		} catch (IOException ex) {
 			throw new RuntimeException("Invalid file", ex);
 		}
-	}
-
-	public ResourceEntity processFileStorage(MultipartFile file, File convertedFile, String storageType, Integer resourceId) {
-		
-		List<StorageTypeDTO> bucketDetails = storageClient.getStorageDetails();
-
-		StorageTypeDTO filteredObj = bucketDetails.stream()
-		        .filter(obj -> obj.getStorageType().equalsIgnoreCase(storageType))
-		        .findFirst()
-		        .orElseThrow(() -> new ResourceNotFoundException("No matching bucket found for storageType: " + storageType));
-		
-		String stagingFilePathUrl = uploadFileToS3Bucket(file.getOriginalFilename(), convertedFile,
-				filteredObj.getBucket(), filteredObj.getPath());
-
-		ResourceEntity resource = new ResourceEntity();
-		resource.setFileName(file.getOriginalFilename());
-		resource.setFilePath(stagingFilePathUrl);
-		resource.setFileState(storageType);
-		resource.setId(resourceId);//set id for staging and permanent to differentiate
-
-		return resourceServiceRepo.save(resource);
-	}
-
-
-	public String uploadFileToS3Bucket(String fileName, File file, String bucketName, String uploadedPath) {
-
-		PutObjectRequest putObjectRequest = PutObjectRequest.builder().bucket(bucketName).key(fileName).build();
-
-		s3Client.putObject(putObjectRequest, Paths.get(file.getPath()));
-
-		return uploadedPath + fileName;
 	}
 
 	public ResponseEntity<ByteArrayResource> getResource(String id) {
@@ -154,9 +147,16 @@ public class ResourceServiceImpl {
 				deletedIds.add(id);
 			}
 		}
-		if (deletedIds.size() > 0)
-			rabbitTemplate.convertAndSend(exchangeName, "resourceService.resourceIdList", deletedIds);
-//			deleteSongMetadata(deletedIds);
+		if (!deletedIds.isEmpty()) {
+		    String traceId = MDC.get("X-Trace-Id");
+
+		    rabbitTemplate.convertAndSend(exchangeName, bulkRoutingKey, deletedIds, message -> {
+		        if (traceId != null) {
+		            message.getMessageProperties().setHeader("X-Trace-Id", traceId);
+		        }
+		        return message;
+		    });
+		}
 
 		return deletedIds;
 	}

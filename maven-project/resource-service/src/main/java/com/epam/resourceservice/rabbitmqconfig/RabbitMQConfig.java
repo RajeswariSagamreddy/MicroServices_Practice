@@ -6,7 +6,6 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -17,45 +16,60 @@ public class RabbitMQConfig {
 
 	@Value("${resource.queue.name}")
     private String queueName;
-	
-	@Value("${resource.exchange.name}")
+
+    @Value("${resource.exchange.name}")
     private String exchangeName;
+
+    @Value("${resource.routing.single}")
+    private String singleRoutingKey;
 	
-	@Value("${resource.routing.key}")
-    private String routingKey;
-
-    @Bean
-    Queue createQueue() {
-        return new Queue(queueName, false);
+	@Value("${resource.routing.bulk}")
+    private String bulkRoutingKey;
+    
+    @Value("${resource.listqueue.name}")
+	private String resourceListQueue;
+	
+	@Bean
+    Queue singleResourceQueue() {
+        return new Queue(queueName);
     }
 
     @Bean
-    TopicExchange exchange() {
-        return new TopicExchange(exchangeName);
-    }
-
-    @Bean
-    Binding binding(Queue queue, TopicExchange exchange) {
-        return BindingBuilder.bind(queue).to(exchange).with(routingKey);
-    }
-
-    @Bean
-    SimpleMessageListenerContainer container(ConnectionFactory connectionFactory) {
-        SimpleMessageListenerContainer container = new SimpleMessageListenerContainer();
-        container.setConnectionFactory(connectionFactory);
-        return container;
+    Queue bulkResourceQueue() {
+        return new Queue(resourceListQueue);
     }
     
     @Bean
-    Jackson2JsonMessageConverter jsonMessageConverter() {
+    TopicExchange resourceExchange() {
+        return new TopicExchange(exchangeName);
+    }
+    
+    @Bean
+    Binding bindingSingleResourceQueue() {
+        return BindingBuilder.bind(singleResourceQueue())
+                .to(resourceExchange())
+                .with(singleRoutingKey);
+    }
+
+    @Bean
+    Binding bindingBulkResourceQueue() {
+        return BindingBuilder.bind(bulkResourceQueue())
+                .to(resourceExchange())
+                .with(bulkRoutingKey);
+    }
+
+    @Bean
+    Jackson2JsonMessageConverter messageConverter() {
         return new Jackson2JsonMessageConverter();
     }
 
     @Bean
-    RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory,
-                                         Jackson2JsonMessageConverter jsonMessageConverter) {
-        RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
-        rabbitTemplate.setMessageConverter(jsonMessageConverter);
-        return rabbitTemplate;
+    RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+        RabbitTemplate template = new RabbitTemplate(connectionFactory);
+        template.setMessageConverter(messageConverter());
+        template.setUseDirectReplyToContainer(true);
+        template.setReplyTimeout(10000);
+        return template;
     }
+
 }

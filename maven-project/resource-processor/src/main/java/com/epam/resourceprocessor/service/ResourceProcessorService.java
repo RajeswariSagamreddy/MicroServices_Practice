@@ -2,12 +2,18 @@ package com.epam.resourceprocessor.service;
 
 import java.io.ByteArrayInputStream;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.mp3.Mp3Parser;
 import org.apache.tika.sax.BodyContentHandler;
+import org.slf4j.MDC;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -29,39 +35,63 @@ public class ResourceProcessorService {
 
 	@Value("${song-service.url}")
 	private String songServiceUrl;
-
+	
+	@Value("${resource.exchange.name}")
+	private String exchangeName;
+	
 	@Autowired
 	private RestTemplate restTemplate;
 	
-	@SuppressWarnings("unchecked")
-	public String processResourceServiceEvents(Object message) {
-        if (message instanceof Integer) {
-        	return processResourceId((Integer) message);
-        } 
-        if (message instanceof List) {
-        	processResourceIdList((List<Integer>)message);
+	@Autowired
+    private MessageConverter messageConverter;
+	
+	@RabbitListener(queues = "resource-queue")
+    public String processResourceId(Message message) {
+        try {
+            // Extract trace ID
+            String traceId = (String) message.getMessageProperties().getHeaders().get("X-Trace-Id");
+            if (traceId == null) {
+                traceId = UUID.randomUUID().toString(); // fallback
+            }
+            MDC.put("X-Trace-Id", traceId);
+
+            // Convert message body to Integer
+            Integer resourceId = (Integer) messageConverter.fromMessage(message);
+
+            // Your existing logic
+            byte[] resourceData = getResourceData(resourceId);
+            SongMetaDataDTO songMetaData = extractMetadata(resourceData);
+            songMetaData.setId(resourceId);
+
+            Integer responseId = sendMetadataToSongService(songMetaData);
+            return responseId.equals(resourceId) ? "success" : "fail";
+
+        } catch (Exception ex) {
+            System.out.println("Exception in processResourceId: " + ex);
+            return "fail";
+        } finally {
+            MDC.remove("X-Trace-Id");
         }
-		return null;
     }
 
-	public String processResourceId(Integer resourceId) {
-		byte[] resourceData = getResourceData(resourceId);
+    @RabbitListener(queues = "resource-list-queue")
+    public void processResourceIdList(Message message) {
+        try {
+            String traceId = (String) message.getMessageProperties().getHeaders().get("X-Trace-Id");
+            if (traceId == null) {
+                traceId = UUID.randomUUID().toString();
+            }
+            MDC.put("X-Trace-Id", traceId);
 
-		SongMetaDataDTO songMetaData = extractMetadata(resourceData);
-		songMetaData.setId(resourceId);
+            @SuppressWarnings("unchecked")
+            List<Integer> resourceIdList = (List<Integer>) messageConverter.fromMessage(message);
 
-		SongMetaDataDTO songData = sendMetadataToSongService(songMetaData);
-		if(songData.getId()==resourceId)
-			return "success";
-		else
-			return "fail";
-	}
-
-	public void processResourceIdList(List<Integer> resourceIdList) {
-
-		deleteSongMetadata(resourceIdList);
-	}
-
+            deleteSongMetadata(resourceIdList);
+        } finally {
+            MDC.remove("X-Trace-Id");
+        }
+    }
+    
 	@Retryable(value = { RestClientException.class }, maxAttempts = 3, backoff = @Backoff(delay = 2000, multiplier = 2))
 	private byte[] getResourceData(Integer resourceId) throws RestClientException {
 		ResponseEntity<byte[]> response = restTemplate.getForEntity(resourceServiceUrl + "/" + resourceId,
@@ -70,10 +100,16 @@ public class ResourceProcessorService {
 		return response.getBody();
 	}
 
+	@SuppressWarnings("unchecked")
 	@Retryable(value = { RestClientException.class }, maxAttempts = 3, backoff = @Backoff(delay = 2000, multiplier = 2))
-	private SongMetaDataDTO sendMetadataToSongService(SongMetaDataDTO songMetaData) {
+	private Integer sendMetadataToSongService(SongMetaDataDTO songMetaData) {
 
-		return restTemplate.postForEntity(songServiceUrl, songMetaData, SongMetaDataDTO.class).getBody();
+		Map<String,Integer> response = restTemplate.postForEntity(songServiceUrl, songMetaData, Map.class).getBody();
+		if (response == null || !response.containsKey("id")) {
+		    throw new RuntimeException("Invalid response from song service");
+		}
+		return response.get("id");
+
 	}
 
 	private SongMetaDataDTO extractMetadata(byte[] fileData) {
@@ -111,7 +147,7 @@ public class ResourceProcessorService {
 	}
 
 	@Recover
-	public byte[] recover(RestClientException e, String resourceId) {
+	public byte[] recover(RestClientException e, Integer resourceId) {
 		System.out.println("Recovering after failure for resource ID: " + resourceId);
 		return null;
 	}

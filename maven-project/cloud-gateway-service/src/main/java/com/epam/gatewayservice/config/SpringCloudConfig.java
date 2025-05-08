@@ -17,6 +17,8 @@ public class SpringCloudConfig {
                         .uri("lb://SONG-SERVICE"))
                 .route(r -> r.path("/storages/**")
                         .uri("lb://STORAGE-SERVICE"))
+                .route(r -> r.path("/s3/**")
+                        .uri("http://localstack:4566"))
                 .build();
     }
 }

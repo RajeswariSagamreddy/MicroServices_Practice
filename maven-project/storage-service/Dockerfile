@@ -24,7 +24,7 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar /app/storage-service.jar
 
 # Expose the application port
-EXPOSE 8081
+EXPOSE 8084
 
 # Command to run the application
 CMD ["java", "-jar", "/app/storage-service.jar"]

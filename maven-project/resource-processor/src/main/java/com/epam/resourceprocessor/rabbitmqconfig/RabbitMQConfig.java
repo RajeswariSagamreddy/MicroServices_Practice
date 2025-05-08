@@ -1,44 +1,75 @@
 package com.epam.resourceprocessor.rabbitmqconfig;
 
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
-import org.springframework.amqp.rabbit.listener.adapter.MessageListenerAdapter;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
-import org.springframework.amqp.support.converter.DefaultJackson2JavaTypeMapper;
-import com.epam.resourceprocessor.service.ResourceProcessorService;
 
 @Configuration
 public class RabbitMQConfig {
 
-	@Value("${resource.queue.name}")
+    @Value("${resource.queue.name}")
     private String queueName;
 
-	@Bean
-    SimpleMessageListenerContainer simpleMessageListenerContainer(ConnectionFactory connectionFactory, MessageListenerAdapter messageListenerAdapter) {
-        SimpleMessageListenerContainer simpleMessageListenerContainer = new SimpleMessageListenerContainer();
-        simpleMessageListenerContainer.setConnectionFactory(connectionFactory);
-        simpleMessageListenerContainer.setQueueNames(queueName);
-        simpleMessageListenerContainer.setMessageListener(messageListenerAdapter);
-        return simpleMessageListenerContainer;
+    @Value("${resource.exchange.name}")
+    private String exchangeName;
+
+    @Value("${resource.routing.single}")
+    private String singleRoutingKey;
+	
+	@Value("${resource.routing.bulk}")
+    private String bulkRoutingKey;
+    
+    @Value("${resource.listqueue.name}")
+	private String resourceListQueue;
+
+    @Bean
+    Queue singleResourceQueue() {
+        return new Queue(queueName);
     }
 
     @Bean
-    MessageListenerAdapter messageListenerAdapter(ResourceProcessorService resourceProcessorService) {
-    	MessageListenerAdapter messageListenerAdapter = new MessageListenerAdapter(resourceProcessorService, "processResourceServiceEvents");
-        messageListenerAdapter.setMessageConverter(jsonMessageConverter());
-        return messageListenerAdapter;
+    Queue bulkResourceQueue() {
+        return new Queue(resourceListQueue);
+    }
+
+    @Bean
+    TopicExchange resourceExchange() {
+        return new TopicExchange(exchangeName);
     }
     
     @Bean
-    Jackson2JsonMessageConverter jsonMessageConverter() {
-        Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter();
-        DefaultJackson2JavaTypeMapper typeMapper = new DefaultJackson2JavaTypeMapper();
-        typeMapper.setTrustedPackages("java.util");
-        converter.setJavaTypeMapper(typeMapper);
-        return converter;
+    Binding bindingSingleResourceQueue() {
+        return BindingBuilder.bind(singleResourceQueue())
+                .to(resourceExchange())
+                .with(singleRoutingKey);
     }
 
+    @Bean
+    Binding bindingBulkResourceQueue() {
+        return BindingBuilder.bind(bulkResourceQueue())
+                .to(resourceExchange())
+                .with(bulkRoutingKey);
+    }
+    
+    @Bean
+    Jackson2JsonMessageConverter jackson2JsonMessageConverter() {
+        return new Jackson2JsonMessageConverter();
+    }
+    
+    @Bean
+    SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
+            ConnectionFactory connectionFactory) {
+        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+        factory.setConnectionFactory(connectionFactory);
+        factory.setMessageConverter(jackson2JsonMessageConverter());
+        return factory;
+    }
 }
+

@@ -4,16 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,7 +19,6 @@ import static org.mockito.Mockito.mockStatic;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -52,6 +48,7 @@ import com.epam.resourceservice.exceptions.BadRequestException;
 import com.epam.resourceservice.exceptions.ResourceNotFoundException;
 import com.epam.resourceservice.repository.ResourceServiceRepo;
 import com.epam.resourceservice.service.ResourceServiceImpl;
+import com.epam.resourceservice.service.StorageHandlerService;
 import com.epam.resourceservice.service.StorageServiceClient;
 import com.epam.resourceservice.util.ResourceServiceUtil;
 
@@ -68,6 +65,9 @@ public class ResourceServiceImplTest {
 
 	@InjectMocks
 	private ResourceServiceImpl resourceServiceImpl;
+	
+	@Mock
+	private StorageHandlerService storageHandlerService;
 
 	@Mock
 	private ResourceServiceRepo resourceServiceRepo;
@@ -90,6 +90,16 @@ public class ResourceServiceImplTest {
 	@Value("${storage.service.url}")
 	private String storageServiceUrl;
 	
+	@Value("${resource.routing.single}")
+    private String singleRoutingKey;
+	
+	@Value("${resource.routing.bulk}")
+    private String bulkRoutingKey;
+	
+	private final String STAGING = "staging";
+	
+	private final String PERMANENT = "permanent";
+	
 	public ResourceServiceImplTest() {
 		MockitoAnnotations.openMocks(this);
 	}
@@ -97,41 +107,42 @@ public class ResourceServiceImplTest {
 	@BeforeEach
 	void initialize() {
 		ReflectionTestUtils.setField(resourceServiceImpl, "exchangeName", "test-exchange");
+		ReflectionTestUtils.setField(resourceServiceImpl, "singleRoutingKey", "resource.single");
+		ReflectionTestUtils.setField(resourceServiceImpl, "bulkRoutingKey", "resource.bulk");
 		ReflectionTestUtils.setField(resourceServiceImpl, "storageServiceUrl", "http://mock-storage-service/api/storage");
 	}
 
 	@Test
 	public void testUploadResourceService() throws IOException {
-		try (MockedStatic<ResourceServiceUtil> mockedStatic = mockStatic(ResourceServiceUtil.class)) {
+	    try (MockedStatic<ResourceServiceUtil> mockedStatic = mockStatic(ResourceServiceUtil.class)) {
 
-			MockMultipartFile mockedFile = new MockMultipartFile("file", "test.mp3", "audio/mpeg",
-					"mock file content".getBytes());
-			mockedStatic.when(() -> ResourceServiceUtil.validateInputFile(any(byte[].class))).thenReturn(true);
+	        MockMultipartFile mockedFile = new MockMultipartFile("file", "test.mp3", "audio/mpeg",
+	                "mock file content".getBytes());
+	        mockedStatic.when(() -> ResourceServiceUtil.validateInputFile(any(byte[].class))).thenReturn(true);
 
-		    ResourceEntity mockResource = new ResourceEntity();
+	        ResourceEntity mockResource = new ResourceEntity();
 	        mockResource.setId(1);
-	        
-		    ResourceServiceImpl spyResourceService = spy(resourceServiceImpl);
-		    List<StorageTypeDTO> mockedBuckets = List.of(
-		            new StorageTypeDTO(1, "STAGING", "mock-staging-bucket", "mock-path/")
-		        );
-		    when(storageClient.getStorageDetails()).thenReturn(mockedBuckets);
-	        doReturn(mockResource).when(spyResourceService).processFileStorage(any(MultipartFile.class), any(File.class), eq("staging"), isNull());
 
-	        when(rabbitTemplate.convertSendAndReceive(eq(exchangeName), eq("resourceService.resourceId"), eq(1)))
-	        .thenReturn("success");
+	        when(storageHandlerService.processFileStorage(any(MultipartFile.class), any(File.class), eq(STAGING), isNull()))
+	                .thenReturn(mockResource);
 
-	        doReturn(mockResource).when(spyResourceService).processFileStorage(any(MultipartFile.class), any(File.class), eq("permanent"), anyInt());
+	        when(rabbitTemplate.convertSendAndReceive(eq(exchangeName), eq(singleRoutingKey), eq(1)))
+	                .thenReturn("success");
 
-			Integer resourceId = spyResourceService.uploadResource(mockedFile);
+	        when(storageHandlerService.processFileStorage(any(MultipartFile.class), any(File.class), eq(PERMANENT), eq(1)))
+	                .thenReturn(mockResource);
 
-			assertNotNull(resourceId);
-			assertEquals(1, resourceId);
+	        Integer resourceId = resourceServiceImpl.uploadResource(mockedFile);
 
-			verify(spyResourceService, times(2)).processFileStorage(any(MultipartFile.class), any(File.class), anyString(), any());
-	        verify(rabbitTemplate, times(1)).convertSendAndReceive(eq(exchangeName), eq("resourceService.resourceId"), eq(1));
-		}
+	        assertNotNull(resourceId);
+	        assertEquals(1, resourceId);
+
+	        verify(storageHandlerService, times(1)).processFileStorage(any(MultipartFile.class), any(File.class), eq(STAGING), isNull());
+	        verify(storageHandlerService, times(1)).processFileStorage(any(MultipartFile.class), any(File.class), eq(PERMANENT), eq(1));
+	        verify(rabbitTemplate, times(1)).convertSendAndReceive(eq(exchangeName), eq(singleRoutingKey), eq(1));
+	    }
 	}
+
 
 	@Test
 	public void testUploadResource_InvalidFile() throws IOException {
@@ -163,21 +174,6 @@ public class ResourceServiceImplTest {
 		assertEquals(exception.getMessage(),"Invalid file");
 	}
 
-	@Test
-	public void testUploadFileToS3Bucket() {
-		String fileName = "test.mp3";
-        File file = new File("test.mp3");
-        String bucketName = "test-bucket";
-        String uploadedPath = "https://test-bucket.s3.amazonaws.com/";
-
-        when(s3Client.putObject(any(PutObjectRequest.class), any(Path.class))).thenReturn(null);
-
-        String result = resourceServiceImpl.uploadFileToS3Bucket(fileName, file, bucketName, uploadedPath);
-
-        assertEquals(uploadedPath + fileName, result); 
-        verify(s3Client, times(1)).putObject(any(PutObjectRequest.class), any(Path.class)); 
-	}
-	
 	@Test
 	public void testGetResource_InvalidResourceId() {
 		try (MockedStatic<ResourceServiceUtil> mockedStatic = mockStatic(ResourceServiceUtil.class)) {
@@ -288,7 +284,7 @@ public class ResourceServiceImplTest {
 			verify(resourceServiceRepo, times(1)).deleteById(1);
 	        verify(resourceServiceRepo, times(1)).deleteById(2);
 	        verify(resourceServiceRepo, times(1)).deleteById(3);
-	        verify(rabbitTemplate, times(1)).convertAndSend(exchangeName, "resourceService.resourceIdList", deletedIdList);
+	        verify(rabbitTemplate, times(1)).convertAndSend(exchangeName, bulkRoutingKey, deletedIdList);
 
 		}
 	}

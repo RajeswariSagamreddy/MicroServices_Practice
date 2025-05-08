@@ -84,6 +84,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: '${RESOURCE_DB_PASSWORD}'
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
       AWS_REGION: '${AWS_REGION}'
+      AWS_S3_URL: '${AWS_S3_URL}'
       AWS_S3_ACCESS_KEY: '${AWS_S3_ACCESS_KEY}'
       AWS_S3_SECRET_KEY: '${AWS_S3_SECRET_KEY}'
       SPRING_RABBITMQ_HOST: '${RABBITMQ_HOST}'
@@ -91,8 +92,11 @@ services:
       SPRING_RABBITMQ_USERNAME: '${RABBITMQ_USERNAME}'
       SPRING_RABBITMQ_PASSWORD: '${RABBITMQ_PASSWORD}'
       RESOURCE_QUEUE_NAME: '${RESOURCE_QUEUE_NAME}'
-      RESOURCE_ROUTING_KEY: '${RESOURCE_ROUTING_KEY}'
       RESOURCE_EXCHANGE_NAME: '${RESOURCE_EXCHANGE_NAME}'
+      RESOURCE_LIST_QUEUE_NAME: '${RESOURCE_LIST_QUEUE_NAME}'
+      RESOURCE_ROUTING_SINGLE: '${RESOURCE_ROUTING_SINGLE}'
+      RESOURCE_ROUTING_BULK: '${RESOURCE_ROUTING_BULK}'
+      STORAGE_SERVICE_URL: '${STORAGE_SERVICE_URL}'
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -110,31 +114,31 @@ services:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
     ports:
       - '${SONG_SERVICE_PORT}:${SONG_SERVICE_PORT}'
-    deploy:
-      replicas: 2
     networks:
       - default
 
   resource-processor:
-      build: ./resource-processor
-      environment:
-        SONG_SERVICE_URL : '${SONG_SERVICE_URL}'
-        RESOURCE_SERVICE_URL : '${RESOURCE_SERVICE_URL}'
-        EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
-        SPRING_RABBITMQ_HOST: '${RABBITMQ_HOST}'
-        SPRING_RABBITMQ_PORT: '${RABBITMQ_PORT}'
-        SPRING_RABBITMQ_USERNAME: '${RABBITMQ_USERNAME}'
-        SPRING_RABBITMQ_PASSWORD: '${RABBITMQ_PASSWORD}'
-        RESOURCE_QUEUE_NAME: '${RESOURCE_QUEUE_NAME}'
-        RESOURCE_ROUTING_KEY: '${RESOURCE_ROUTING_KEY}'
-        RESOURCE_EXCHANGE_NAME: '${RESOURCE_EXCHANGE_NAME}'
-      depends_on:
-        resource-service:
-         condition: service_started
-      ports:
-        - '${RESOURCE_PROCESSOR_PORT}:${RESOURCE_PROCESSOR_PORT}'
-      networks:
-        - default
+    build: ./resource-processor
+    environment:
+      SONG_SERVICE_URL : '${SONG_SERVICE_URL}'
+      RESOURCE_SERVICE_URL : '${RESOURCE_SERVICE_URL}'
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
+      SPRING_RABBITMQ_HOST: '${RABBITMQ_HOST}'
+      SPRING_RABBITMQ_PORT: '${RABBITMQ_PORT}'
+      SPRING_RABBITMQ_USERNAME: '${RABBITMQ_USERNAME}'
+      SPRING_RABBITMQ_PASSWORD: '${RABBITMQ_PASSWORD}'
+      RESOURCE_QUEUE_NAME: '${RESOURCE_QUEUE_NAME}'
+      RESOURCE_EXCHANGE_NAME: '${RESOURCE_EXCHANGE_NAME}'
+      RESOURCE_LIST_QUEUE_NAME: '${RESOURCE_LIST_QUEUE_NAME}'
+      RESOURCE_ROUTING_SINGLE: '${RESOURCE_ROUTING_SINGLE}'
+      RESOURCE_ROUTING_BULK: '${RESOURCE_ROUTING_BULK}'
+    depends_on:
+      resource-service:
+        condition: service_started
+    ports:
+       - '${RESOURCE_PROCESSOR_PORT}:${RESOURCE_PROCESSOR_PORT}'
+    networks:
+       - default
 
   storage-service:
       build: ./storage-service
@@ -150,6 +154,58 @@ services:
         - '${STORAGE_SERVICE_PORT}:${STORAGE_SERVICE_PORT}'
       networks:
         - default
+
+  elasticsearch:
+     image: docker.elastic.co/elasticsearch/elasticsearch:7.17.13
+     environment:
+       - discovery.type=single-node
+     ports:
+       - "9200:9200"
+     networks:
+       - default
+
+  logstash:
+     image: docker.elastic.co/logstash/logstash:7.17.13
+     volumes:
+       - ./logstash/pipeline:/usr/share/logstash/pipeline
+     ports:
+       - "5044:5044"
+     depends_on:
+      - elasticsearch
+     networks:
+      - default
+
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - default
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/etc/grafana/dashboards
+    depends_on:
+      - prometheus
+    networks:
+      - default
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.48
+    ports:
+      - "16686:16686"
+      - "14250:14250"
+      - "6831:6831/udp"
+    networks:
+      - default
 
 networks:
   default:

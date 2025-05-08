@@ -48,5 +48,20 @@
     "name": "storage.service.url",
     "type": "java.lang.String",
     "description": "A description for 'storage.service.url'"
+  },
+  {
+    "name": "resource.routing.single",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.routing.single'"
+  },
+  {
+    "name": "resource.routing.bulk",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.routing.bulk'"
+  },
+  {
+    "name": "resource.listqueue.name",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.listqueue.name'"
   }
 ]}

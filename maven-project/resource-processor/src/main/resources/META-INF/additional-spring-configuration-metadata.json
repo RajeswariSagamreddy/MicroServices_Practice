@@ -33,5 +33,25 @@
     "name": "spring.amqp.deserialization.trust.all",
     "type": "java.lang.String",
     "description": "A description for 'spring.amqp.deserialization.trust.all'"
+  },
+  {
+    "name": "resource.routing.single",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.routing.single'"
+  },
+  {
+    "name": "resource.routing.bulk",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.routing.bulk'"
+  },
+  {
+    "name": "resource.listqueue.name",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.listqueue.name'"
+  },
+  {
+    "name": "resource.reply.queue",
+    "type": "java.lang.String",
+    "description": "A description for 'resource.reply.queue'"
   }
 ]}
