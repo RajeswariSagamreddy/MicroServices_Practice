@@ -65,7 +65,7 @@
   "panels": [
     {
       "collapsed": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -86,7 +86,7 @@
         "#5195ce",
         "rgba(50, 172, 45, 0.97)"
       ],
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "decimals": 1,
       "editable": true,
       "error": false,
@@ -179,7 +179,7 @@
         "rgba(237, 129, 40, 0.89)",
         "rgba(245, 54, 54, 0.9)"
       ],
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "decimals": 1,
       "editable": true,
       "error": false,
@@ -270,7 +270,7 @@
         "rgba(237, 129, 40, 0.89)",
         "rgba(245, 54, 54, 0.9)"
       ],
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "decimals": 1,
       "editable": true,
       "error": false,
@@ -367,7 +367,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -474,7 +474,7 @@
         "#5195ce",
         "rgba(50, 172, 45, 0.97)"
       ],
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "decimals": null,
       "editable": true,
       "error": false,
@@ -563,7 +563,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -667,7 +667,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -768,7 +768,7 @@
     },
     {
       "collapsed": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -785,7 +785,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -898,7 +898,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -1011,7 +1011,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "decimals": 0,
       "fieldConfig": {
         "defaults": {
@@ -1110,7 +1110,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -1206,7 +1206,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -1309,7 +1309,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -1412,7 +1412,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -1523,7 +1523,7 @@
       "bars": false,
       "dashLength": 10,
       "dashes": false,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "fieldConfig": {
         "defaults": {
           "custom": {}
@@ -1623,7 +1623,7 @@
     },
     {
       "collapsed": true,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -1637,7 +1637,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -1736,7 +1736,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -1836,7 +1836,7 @@
     },
     {
       "collapsed": true,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -1854,7 +1854,7 @@
             "rgba(237, 129, 40, 0.89)",
             "#d44a3a"
           ],
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -1937,7 +1937,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -2054,7 +2054,7 @@
             "rgba(237, 129, 40, 0.89)",
             "#d44a3a"
           ],
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -2137,7 +2137,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -2233,7 +2233,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -2329,7 +2329,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -2426,7 +2426,7 @@
     },
     {
       "collapsed": true,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -2437,7 +2437,7 @@
       "panels": [
         {
           "cacheTimeout": null,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "description": "",
           "fieldConfig": {
             "defaults": {
@@ -2533,7 +2533,7 @@
         },
         {
           "cacheTimeout": null,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "description": "",
           "fieldConfig": {
             "defaults": {
@@ -2629,7 +2629,7 @@
         },
         {
           "cacheTimeout": null,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "description": "",
           "fieldConfig": {
             "defaults": {
@@ -2725,7 +2725,7 @@
         },
         {
           "cacheTimeout": null,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "description": "",
           "fieldConfig": {
             "defaults": {
@@ -2824,7 +2824,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -2944,7 +2944,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {},
@@ -3087,7 +3087,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {},
@@ -3237,7 +3237,7 @@
     },
     {
       "collapsed": true,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -3251,7 +3251,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -3350,7 +3350,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -3449,7 +3449,7 @@
     },
     {
       "collapsed": true,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -3467,7 +3467,7 @@
             "rgba(237, 129, 40, 0.89)",
             "#d44a3a"
           ],
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -3551,7 +3551,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "decimals": 0,
           "fieldConfig": {
             "defaults": {
@@ -3675,7 +3675,7 @@
             "rgba(237, 129, 40, 0.89)",
             "#d44a3a"
           ],
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -3760,7 +3760,7 @@
     },
     {
       "collapsed": true,
-      "datasource": "${Prometheus_DS}",
+      "datasource": "Prometheus_DS",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -3774,7 +3774,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -3873,7 +3873,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -3972,7 +3972,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -4071,7 +4071,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -4170,7 +4170,7 @@
           "bars": false,
           "dashLength": 10,
           "dashes": false,
-          "datasource": "${Prometheus_DS}",
+          "datasource": "Prometheus_DS",
           "fieldConfig": {
             "defaults": {
               "custom": {}
@@ -4278,7 +4278,7 @@
       {
         "allValue": null,
         "current": {},
-        "datasource": "${Prometheus_DS}",
+        "datasource": "Prometheus_DS",
         "definition": "label_values(jvm_classes_loaded_classes,job)",
         "hide": 0,
         "includeAll": false,
@@ -4301,7 +4301,7 @@
       {
         "allValue": null,
         "current": {},
-        "datasource": "${Prometheus_DS}",
+        "datasource": "Prometheus_DS",
         "definition": "label_values(jvm_classes_loaded_classes{job=\"$job\"}, instance)",
         "hide": 0,
         "includeAll": false,
@@ -4324,7 +4324,7 @@
       {
         "allValue": null,
         "current": {},
-        "datasource": "${Prometheus_DS}",
+        "datasource": "Prometheus_DS",
         "definition": "label_values(jvm_classes_loaded_classes{instance=\"$instance\"}, application)",
         "hide": 0,
         "includeAll": false,
@@ -4347,7 +4347,7 @@
       {
         "allValue": null,
         "current": {},
-        "datasource": "${Prometheus_DS}",
+        "datasource": "Prometheus_DS",
         "definition": "",
         "hide": 0,
         "includeAll": false,
@@ -4370,7 +4370,7 @@
       {
         "allValue": null,
         "current": {},
-        "datasource": "${Prometheus_DS}",
+        "datasource": "Prometheus_DS",
         "definition": "",
         "hide": 0,
         "includeAll": true,
@@ -4393,7 +4393,7 @@
       {
         "allValue": null,
         "current": {},
-        "datasource": "${Prometheus_DS}",
+        "datasource": "Prometheus_DS",
         "definition": "",
         "hide": 0,
         "includeAll": true,
