@@ -16,8 +16,8 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class StorageServiceSecurityConfig {
 
-    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
-    private String issuerUri;
+	@Value("${AUTHORIZATION_SERVER_URL:http://localhost:9000}")
+	private String issuerUri;
     
     private final SecurityExceptionHandler securityExceptionHandler;
 

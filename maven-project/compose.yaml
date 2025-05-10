@@ -77,8 +77,8 @@ services:
     networks:
       - default
 
-  auth-server:
-    build: ./auth-server
+  authorization-server:
+    build: ./authorization-server
     environment:
      AUTHORIZATION_SERVER_URL: '${AUTHORIZATION_SERVER_URL}'
      ADMIN_USERNAME: ${ADMIN_USERNAME}
@@ -156,6 +156,7 @@ services:
         AWS_S3_STAGING_BUCKET: '${AWS_S3_STAGING_BUCKET}'
         AWS_S3_PERMANENT_BUCKET: '${AWS_S3_PERMANENT_BUCKET}'
         EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
+        AUTHORIZATION_SERVER_URL: '${AUTHORIZATION_SERVER_URL}'
       ports:
         - '${STORAGE_SERVICE_PORT}:${STORAGE_SERVICE_PORT}'
       networks:

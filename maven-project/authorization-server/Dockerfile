@@ -21,10 +21,10 @@ FROM eclipse-temurin:23.0.2_7-jre-alpine-3.21
 WORKDIR /app
 
 # Copy the packaged JAR file
-COPY --from=build /app/target/*.jar /app/auth-server.jar
+COPY --from=build /app/target/*.jar /app/authorization-server.jar
 
 # Expose the application port
 EXPOSE 8080
 
 # Command to run the application
-CMD ["java", "-jar", "/app/auth-server.jar"]
+CMD ["java", "-jar", "/app/authorization-server.jar"]
