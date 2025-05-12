@@ -25,11 +25,11 @@ public class GatewaySecurityConfig {
             .authorizeExchange(exchanges -> exchanges
                 .pathMatchers("/oauth2/token").permitAll()
                 .pathMatchers(HttpMethod.GET, "/storages/**")
-                    .hasAnyAuthority("ROLE_USER", "SCOPE_read")
+                    .hasAnyAuthority("ROLE_USER", "SCOPE_storage.read")
                 .pathMatchers(HttpMethod.POST, "/storages/**")
-                    .hasAnyAuthority("ROLE_ADMIN", "SCOPE_write")
+                    .hasAnyAuthority("ROLE_ADMIN", "SCOPE_storage.write")
                 .pathMatchers(HttpMethod.DELETE, "/storages/**")
-                    .hasAnyAuthority("ROLE_ADMIN", "SCOPE_write")
+                    .hasAnyAuthority("ROLE_ADMIN", "SCOPE_storage.write")
                 .anyExchange().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

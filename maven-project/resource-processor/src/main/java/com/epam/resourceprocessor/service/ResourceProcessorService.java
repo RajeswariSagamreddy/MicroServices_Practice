@@ -48,17 +48,14 @@ public class ResourceProcessorService {
 	@RabbitListener(queues = "resource-queue")
     public String processResourceId(Message message) {
         try {
-            // Extract trace ID
             String traceId = (String) message.getMessageProperties().getHeaders().get("X-Trace-Id");
             if (traceId == null) {
                 traceId = UUID.randomUUID().toString(); // fallback
             }
             MDC.put("X-Trace-Id", traceId);
 
-            // Convert message body to Integer
             Integer resourceId = (Integer) messageConverter.fromMessage(message);
 
-            // Your existing logic
             byte[] resourceData = getResourceData(resourceId);
             SongMetaDataDTO songMetaData = extractMetadata(resourceData);
             songMetaData.setId(resourceId);

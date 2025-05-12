@@ -4,11 +4,8 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.security.interfaces.RSAPublicKey;
-import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,7 +27,6 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.config.annotation.web.configuration.OAuth2AuthorizationServerConfiguration;
 import org.springframework.security.oauth2.server.authorization.config.annotation.web.configurers.OAuth2AuthorizationServerConfigurer;
-import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
@@ -85,17 +81,17 @@ public class AuthorizationSecurityConfig {
     	        .clientId("admin-client")
     	        .clientSecret(passwordEncoder.encode("admin-secret"))
     	        .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-    	        .scope("write")
+    	        .scope("storage.write")
     	        .build();
 
-    	    RegisteredClient userClient = RegisteredClient.withId(UUID.randomUUID().toString())
-    	        .clientId("user-client")
-    	        .clientSecret(passwordEncoder.encode("user-secret"))
-    	        .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
-    	        .scope("read")
-    	        .build();
-
-    	    return new InMemoryRegisteredClientRepository(adminClient, userClient);
+	    RegisteredClient userClient = RegisteredClient.withId(UUID.randomUUID().toString())
+	        .clientId("user-client")
+	        .clientSecret(passwordEncoder.encode("user-secret"))
+	        .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+	        .scope("storage.read")
+	        .build();
+	    
+	    return new InMemoryRegisteredClientRepository(adminClient, userClient);
     }
 
     @Bean
