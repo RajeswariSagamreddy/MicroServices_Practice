@@ -2918,7 +2918,7 @@
         "allFormat": "glob",
         "allValue": null,
         "current": {},
-        "datasource": "${Prometheus_DS}",
+        "datasource": "Prometheus_DS",
         "hide": 2,
         "includeAll": true,
         "label": "JVM Buffer Pools",

@@ -10,6 +10,8 @@ import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.mp3.Mp3Parser;
 import org.apache.tika.sax.BodyContentHandler;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -45,20 +47,20 @@ public class ResourceProcessorService {
 	@Autowired
     private MessageConverter messageConverter;
 	
+	private static final Logger logger = LoggerFactory.getLogger(ResourceProcessorService.class);
+	
 	@RabbitListener(queues = "resource-queue")
     public String processResourceId(Message message) {
         try {
-            // Extract trace ID
+        	logger.info("start of processResourceId method");
             String traceId = (String) message.getMessageProperties().getHeaders().get("X-Trace-Id");
             if (traceId == null) {
                 traceId = UUID.randomUUID().toString(); // fallback
             }
             MDC.put("X-Trace-Id", traceId);
 
-            // Convert message body to Integer
             Integer resourceId = (Integer) messageConverter.fromMessage(message);
 
-            // Your existing logic
             byte[] resourceData = getResourceData(resourceId);
             SongMetaDataDTO songMetaData = extractMetadata(resourceData);
             songMetaData.setId(resourceId);
@@ -67,7 +69,7 @@ public class ResourceProcessorService {
             return responseId.equals(resourceId) ? "success" : "fail";
 
         } catch (Exception ex) {
-            System.out.println("Exception in processResourceId: " + ex);
+        	logger.error("Error in processing rabbitmq message " + message, ex);
             return "fail";
         } finally {
             MDC.remove("X-Trace-Id");
@@ -141,14 +143,15 @@ public class ResourceProcessorService {
 
 			return songMetadata;
 
-		} catch (Exception e) {
-			throw new RuntimeException("Error extracting metadata from MP3 file", e);
+		} catch (Exception ex) {
+			logger.error("Error in extracting song metadata" , ex);
+			throw new RuntimeException("Error extracting metadata from MP3 file", ex);
 		}
 	}
 
 	@Recover
 	public byte[] recover(RestClientException e, Integer resourceId) {
-		System.out.println("Recovering after failure for resource ID: " + resourceId);
+		logger.info("Recovering after failure for resource ID: " + resourceId);
 		return null;
 	}
 

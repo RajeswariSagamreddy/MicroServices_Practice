@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +64,8 @@ public class ResourceServiceImpl {
 	@Autowired
     private StorageHandlerService storageHandlerService;
 	
+	private static final Logger logger = LoggerFactory.getLogger(ResourceServiceImpl.class);
+	
 	public Integer uploadResource(MultipartFile file) {
 
 		try {
@@ -85,13 +89,17 @@ public class ResourceServiceImpl {
 				        return message;
 				    }
 			);
-
+			logger.info("Received response from RabbitMQ: {}", response);
+			
 			if(null != response && response.equalsIgnoreCase("success")) {
+				logger.info("Response successful, proceeding to store file: resourceId={}", resource.getId());
 				storageHandlerService.processFileStorage(file, convertedFile, "permanent", resource.getId());
 				return resource.getId();
 			}
-			else
+			else {
+				logger.error("No valid response received from resource processor, resourceId={}", resource.getId());
 				throw new RuntimeException("No response received from resource processor");
+			}
 
 		} catch (IOException ex) {
 			throw new RuntimeException("Invalid file", ex);

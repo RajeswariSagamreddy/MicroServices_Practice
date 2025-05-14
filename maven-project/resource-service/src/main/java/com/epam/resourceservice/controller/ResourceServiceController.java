@@ -27,6 +27,7 @@ public class ResourceServiceController {
 	
 	@PostMapping
 	public ResponseEntity<Map<String, Integer>> uploadResources(@RequestBody MultipartFile file) {
+		
 		Integer resourceId = resourceServiceImpl.uploadResource(file);
 		return ResponseEntity.ok(Map.of("id", resourceId));
 	}

@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -30,6 +31,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.MockitoAnnotations;
+import org.slf4j.MDC;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessagePostProcessor;
+import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -126,8 +131,28 @@ public class ResourceServiceImplTest {
 	        when(storageHandlerService.processFileStorage(any(MultipartFile.class), any(File.class), eq(STAGING), isNull()))
 	                .thenReturn(mockResource);
 
-	        when(rabbitTemplate.convertSendAndReceive(eq(exchangeName), eq(singleRoutingKey), eq(1)))
-	                .thenReturn("success");
+	        String traceId = "1234-5678";
+	        MDC.put("X-Trace-Id", traceId);
+
+	        doAnswer(invocation -> {
+	            Object[] args = invocation.getArguments();
+
+	            MessagePostProcessor processor = (MessagePostProcessor) args[3];
+
+	            MessageProperties messageProperties = new MessageProperties();
+	            Message message = new Message(new byte[0], messageProperties);
+
+	            processor.postProcessMessage(message);
+
+	            assertEquals(traceId, message.getMessageProperties().getHeaders().get("X-Trace-Id"));
+
+	            return "success";
+	        }).when(rabbitTemplate).convertSendAndReceive(
+	            eq(exchangeName),
+	            eq(singleRoutingKey),
+	            eq(1),
+	            any(MessagePostProcessor.class)
+	        );
 
 	        when(storageHandlerService.processFileStorage(any(MultipartFile.class), any(File.class), eq(PERMANENT), eq(1)))
 	                .thenReturn(mockResource);
@@ -139,7 +164,7 @@ public class ResourceServiceImplTest {
 
 	        verify(storageHandlerService, times(1)).processFileStorage(any(MultipartFile.class), any(File.class), eq(STAGING), isNull());
 	        verify(storageHandlerService, times(1)).processFileStorage(any(MultipartFile.class), any(File.class), eq(PERMANENT), eq(1));
-	        verify(rabbitTemplate, times(1)).convertSendAndReceive(eq(exchangeName), eq(singleRoutingKey), eq(1));
+	        verify(rabbitTemplate, times(1)).convertSendAndReceive(eq(exchangeName), eq(singleRoutingKey), eq(1), any(MessagePostProcessor.class));
 	    }
 	}
 
@@ -268,14 +293,33 @@ public class ResourceServiceImplTest {
 		try (MockedStatic<ResourceServiceUtil> mockedStatic = mockStatic(ResourceServiceUtil.class)) {
 			String idList = "1,2,3";
 	        List<Integer> expectedDeletedIds = Arrays.asList(1, 2, 3);
-
+	        String traceId = "1234-5678";
+	        MDC.put("X-Trace-Id", traceId);
 	        mockedStatic.when(() -> ResourceServiceUtil.validateIdList(idList)).thenReturn(true);
 	        when(resourceServiceRepo.existsById(1)).thenReturn(true);
 	        when(resourceServiceRepo.existsById(2)).thenReturn(true);
 	        when(resourceServiceRepo.existsById(3)).thenReturn(true);
 
 	        doNothing().when(resourceServiceRepo).deleteById(any(Integer.class));
-	        doNothing().when(rabbitTemplate).convertAndSend(anyString(), anyString(), anyList());
+//	        doNothing().when(rabbitTemplate).convertAndSend(anyString(), anyString(), anyList());
+	        doAnswer(invocation -> {
+	            Object[] args = invocation.getArguments();
+	            MessagePostProcessor messagePostProcessor = (MessagePostProcessor) args[3];
+
+	            MessageProperties props = new MessageProperties();
+	            Message message = new Message(new byte[0], props);
+
+	            messagePostProcessor.postProcessMessage(message);
+
+	            assertEquals("1234-5678", props.getHeaders().get("X-Trace-Id"));
+
+	            return null;
+	        }).when(rabbitTemplate).convertAndSend(
+	            eq("test-exchange"),
+	            eq("resource.bulk"),
+	            eq(expectedDeletedIds),
+	            any(MessagePostProcessor.class)
+	        );
 	        
 			List<Integer> deletedIdList = resourceServiceImpl.deleteResources(idList);
 
@@ -284,8 +328,7 @@ public class ResourceServiceImplTest {
 			verify(resourceServiceRepo, times(1)).deleteById(1);
 	        verify(resourceServiceRepo, times(1)).deleteById(2);
 	        verify(resourceServiceRepo, times(1)).deleteById(3);
-	        verify(rabbitTemplate, times(1)).convertAndSend(exchangeName, bulkRoutingKey, deletedIdList);
-
+	        verify(rabbitTemplate, times(1)).convertAndSend(eq("test-exchange"), eq("resource.bulk"), eq(expectedDeletedIds), any(MessagePostProcessor.class));
 		}
 	}
 }

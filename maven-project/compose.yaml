@@ -71,10 +71,24 @@ services:
     build: ./cloud-gateway-service
     environment:
      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
+     AUTHORIZATION_SERVER_URL: '${AUTHORIZATION_SERVER_URL}'
     ports:
       - '${CLOUD_GATEWAY_SERVICE_PORT}:8080'
     networks:
       - default
+
+  authorization-server:
+    build: ./authorization-server
+    environment:
+     AUTHORIZATION_SERVER_URL: '${AUTHORIZATION_SERVER_URL}'
+     ADMIN_USERNAME: ${ADMIN_USERNAME}
+     ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+     USER_USERNAME: ${USER_USERNAME}
+     USER_PASSWORD: ${USER_PASSWORD}
+    ports:
+     - '${AUTHORIZATION_SERVER_PORT}:${AUTHORIZATION_SERVER_PORT}'
+    networks:
+     - default
 
   resource-service:
     build: ./resource-service
@@ -97,6 +111,10 @@ services:
       RESOURCE_ROUTING_SINGLE: '${RESOURCE_ROUTING_SINGLE}'
       RESOURCE_ROUTING_BULK: '${RESOURCE_ROUTING_BULK}'
       STORAGE_SERVICE_URL: '${STORAGE_SERVICE_URL}'
+      AUTHORIZATION_SERVER_TOKEN_URI: '${AUTHORIZATION_SERVER_TOKEN_URI}'
+      STORAGE_SERVICE_USER_CLIENT_ID: '${STORAGE_SERVICE_USER_CLIENT_ID}'
+      STORAGE_SERVICE_USER_CLIENT_SECRET: '${STORAGE_SERVICE_USER_CLIENT_SECRET}'
+      STORAGE_SERVICE_USER_SCOPE: '${STORAGE_SERVICE_USER_SCOPE}'
     depends_on:
       rabbitmq:
         condition: service_healthy
@@ -141,19 +159,23 @@ services:
        - default
 
   storage-service:
-      build: ./storage-service
-      environment:
-        SPRING_DATASOURCE_URL: '${STORAGE_DB_URL}'
-        SPRING_DATASOURCE_USERNAME: '${STORAGE_DB_USER}'
-        SPRING_DATASOURCE_PASSWORD: '${STORAGE_DB_PASSWORD}'
-        AWS_S3_URL: '${AWS_S3_URL}'
-        AWS_S3_STAGING_BUCKET: '${AWS_S3_STAGING_BUCKET}'
-        AWS_S3_PERMANENT_BUCKET: '${AWS_S3_PERMANENT_BUCKET}'
-        EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
-      ports:
-        - '${STORAGE_SERVICE_PORT}:${STORAGE_SERVICE_PORT}'
-      networks:
-        - default
+    build: ./storage-service
+    environment:
+      SPRING_DATASOURCE_URL: '${STORAGE_DB_URL}'
+      SPRING_DATASOURCE_USERNAME: '${STORAGE_DB_USER}'
+      SPRING_DATASOURCE_PASSWORD: '${STORAGE_DB_PASSWORD}'
+      AWS_S3_URL: '${AWS_S3_URL}'
+      AWS_S3_STAGING_BUCKET: '${AWS_S3_STAGING_BUCKET}'
+      AWS_S3_PERMANENT_BUCKET: '${AWS_S3_PERMANENT_BUCKET}'
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: '${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}'
+      AUTHORIZATION_SERVER_URL: '${AUTHORIZATION_SERVER_URL}'
+    depends_on:
+      localstack:
+        condition: service_healthy
+    ports:
+      - '${STORAGE_SERVICE_PORT}:${STORAGE_SERVICE_PORT}'
+    networks:
+      - default
 
   elasticsearch:
      image: docker.elastic.co/elasticsearch/elasticsearch:7.17.13
@@ -195,15 +217,6 @@ services:
       - ./grafana/dashboards:/etc/grafana/dashboards
     depends_on:
       - prometheus
-    networks:
-      - default
-
-  jaeger:
-    image: jaegertracing/all-in-one:1.48
-    ports:
-      - "16686:16686"
-      - "14250:14250"
-      - "6831:6831/udp"
     networks:
       - default
 

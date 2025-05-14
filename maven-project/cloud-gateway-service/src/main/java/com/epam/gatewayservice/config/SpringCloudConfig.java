@@ -19,6 +19,8 @@ public class SpringCloudConfig {
                         .uri("lb://STORAGE-SERVICE"))
                 .route(r -> r.path("/s3/**")
                         .uri("http://localstack:4566"))
+                .route(r -> r.path("/oauth2/token")
+                        .uri("lb://AUTHORIZATION-SERVER"))
                 .build();
     }
 }
