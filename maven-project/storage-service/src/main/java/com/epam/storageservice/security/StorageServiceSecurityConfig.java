@@ -31,9 +31,9 @@ public class StorageServiceSecurityConfig {
         http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                                .requestMatchers(HttpMethod.GET, "/storages/**").hasAnyAuthority("ROLE_USER", "SCOPE_read")
-                                .requestMatchers(HttpMethod.POST, "/storages/**").hasAnyAuthority("ROLE_ADMIN", "SCOPE_write")
-                                .requestMatchers(HttpMethod.DELETE, "/storages/**").hasAnyAuthority("ROLE_ADMIN", "SCOPE_write")
+                                .requestMatchers(HttpMethod.GET, "/storages/**").hasAnyAuthority("ROLE_USER", "SCOPE_storage.read")
+                                .requestMatchers(HttpMethod.POST, "/storages/**").hasAnyAuthority("ROLE_ADMIN", "SCOPE_storage.write")
+                                .requestMatchers(HttpMethod.DELETE, "/storages/**").hasAnyAuthority("ROLE_ADMIN", "SCOPE_storage.write")
                                 .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
